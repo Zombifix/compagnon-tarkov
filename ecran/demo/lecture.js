@@ -10,7 +10,7 @@ function trouve(im, c, p) { const k = p / 84, gris = new Float32Array(81); let m
 const cle = c => `${c.x},${c.y},${c.slotsWide},${c.slotsHigh}`, dedans = (a, b, t) => Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > t && Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > t;
 export function lire({ data, width, height }, index) { // data : 3 octets par pixel
   const im = { data, width, height }, plein = height * 63 / 1080; let g = detectGrid(im);
-  if (g.pitch && Math.abs(g.pitch / plein - 1) > .02) { const f = detectGrid(im, plein); if (f.cells.length > g.cells.length) g = f; } // coffre presque vide en plein écran : la taille des cases se déduit de l'écran, pas des rares traits
+  if (g.pitch && Math.round(g.pitch) !== Math.round(plein)) { const f = detectGrid(im, plein); if (f.cells.length > g.cells.length) g = f; } // coffre presque vide en plein écran : ou fenêtres qui se chevauchent : la taille des cases se déduit de l'écran. Un pixel d'erreur fait rater presque tout
   if (!g.cells.length) return [];
   const p = g.pitch, vus = new Map(), noter = c => { const k = cle(c); if (!vus.has(k)) { const r = matchCell(traits(cellFeatures(im, c.x, c.y, c.width, c.height, c.slotsWide, c.slotsHigh)), index), m = r.matches[0]; vus.set(k, { ...c, r, m, note: r.empty || !m ? 0 : m.score }); } return vus.get(k); };
   const image = c => c.m.artScore >= .95 && c.note >= .55 && c.r.matches.every(m => m.itemId === c.m.itemId || jumeau(m, c.m) || c.m.artScore - m.artScore >= .1); // le nom est caché mais l'image ne trompe pas
@@ -25,7 +25,8 @@ export function lire({ data, width, height }, index) { // data : 3 octets par pi
     const B = barre(im, l, p), g0 = B && Math.round((B.x - x) / p) - 10; // la barre donne les bords exacts du coffre, même là où il est vide
     const i0 = B ? g0 : Math.round((Math.min(...l.map(c => c.x)) - x) / p) - 1, i1 = B ? g0 + 10 : Math.round((Math.max(...l.map(c => c.x + c.width)) - x) / p) + 1, j0 = B ? Math.floor((B.y - y) / p + .1) : Math.round((Math.min(...l.map(c => c.y)) - y) / p) - 1, j1 = B ? Math.ceil((B.bas - y) / p - .1) : Math.round((Math.max(...l.map(c => c.y + c.height)) - y) / p) + 1, X = i => Math.round(x + i * p), Y = j => Math.round(y + j * p), marge = Math.round(p * .12), memo = new Map();
     const trait = (v, i, j) => { const k = `${v}${i},${j}`; if (!memo.has(k)) memo.set(k, coverage(v ? g.vertical : g.horizontal, width, height, v, v ? X(i) : Y(j), (v ? Y(j) : X(i)) + marge, (v ? Y(j + 1) : X(i + 1)) - marge)); return memo.get(k); };
-    if (B && !tour) for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) if (Y(j) >= 0 && Y(j + 1) < height) places.push({ x: X(i), y: Y(j), width: X(i + 1) - X(i) + 1, height: Y(j + 1) - Y(j) + 1, slotsWide: 1, slotsHigh: 1 });
+    if (B && !tour) for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) if (Y(j) >= 0 && Y(j + 1) < height) places.push({ k, x: X(i), y: Y(j), width: X(i + 1) - X(i) + 1, height: Y(j + 1) - Y(j) + 1, slotsWide: 1, slotsHigh: 1 });
+    if (!B && !tour) for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) if (X(i) >= 0 && Y(j) >= 0 && X(i + 1) < width && Y(j + 1) < height && [[true, i, j], [true, i + 1, j], [false, i, j], [false, i, j + 1]].filter(b => trait(...b) > .35).length > 1) places.push({ k, x: X(i), y: Y(j), width: X(i + 1) - X(i) + 1, height: Y(j + 1) - Y(j) + 1, slotsWide: 1, slotsHigh: 1 });
     for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) for (const [w, h] of tailles) {
       if (i + w > i1 || j + h > j1 || X(i) < 0 || Y(j) < 0 || X(i + w) >= width || Y(j + h) >= height) continue; const c = { x: X(i), y: Y(j), width: X(i + w) - X(i) + 1, height: Y(j + h) - Y(j) + 1, slotsWide: w, slotsHigh: h }; if (pris.some(q => dedans(c, q, p / 2))) continue;
       let coupe = false; for (let a = 0; a < w && !coupe; a++) for (let b = 0; b < h && !coupe; b++) coupe = a && trait(true, i + a, j + b) > .7 || b && trait(false, i + a, j + b) > .7; if (!coupe) essais.push(Object.assign(c, { k })); }
@@ -34,17 +35,20 @@ export function lire({ data, width, height }, index) { // data : 3 octets par pi
   const candidats = essais.map(noter).filter(c => c.note >= FLOU).sort((a, b) => net(b) - net(a) || b.note - a.note), neufs = []; for (const c of candidats) if (!pris.some(q => dedans(c, q, p / 2))) { pris.push(c); neufs.push(c); }
   vifs = vifs.filter(k => { const n = neufs.filter(c => c.k === k && net(c)); k.l.push(...n); return !k.fini && [c => c.y < k.haut + p / 2, c => c.y + c.height > k.bas - p / 2].some(f => n.filter(f).length > 1); });
   }
-  const vides = g.cells.filter(c => noter(c).r.empty && !pris.some(q => dedans(c, q, p / 2))); for (const c of places) if (![...pris, ...vides].some(q => dedans(c, q, p / 2)) && noter(c).r.empty) vides.push(c); // une place vide aux traits effacés
-  const rangees = grilles(pris.map(c => ({ ...c, faible: !net(c) && c.note < .6 })).sort((a, b) => a.y - b.y || a.x - b.x), p, im, vides);
+  const vides = g.cells.filter(c => noter(c).r.empty && !pris.some(q => dedans(c, q, p / 2))); for (const c of places) if (![...pris, ...vides].some(q => dedans(c, q, p / 2)) && noter(c).r.empty) vides.push({ ...c, isolee: true }); // une place vide aux traits effacés
+  // Le fond uni d'une fenêtre posée devant ressemble à une case vide. Une vraie case vide touche une case lue : on avance de proche en proche.
+  const lues = [...pris, ...vides.filter(c => !c.isolee)], touche = (a, b) => Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > -4 && Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > -4 && Math.abs((a.x - b.x) / p - Math.round((a.x - b.x) / p)) < .06 && Math.abs((a.y - b.y) / p - Math.round((a.y - b.y) / p)) < .06; for (const a of lues) for (const c of vides) if (c.isolee && touche(a, c)) { c.isolee = false; lues.push(c); }
+  const flous = g.cells.filter(c => !noter(c).r.empty && ![...pris, ...vides].some(q => dedans(c, q, p / 2)));
+  const rangees = grilles(pris.map(c => ({ ...c, faible: !net(c) && c.note < .6 })).sort((a, b) => a.y - b.y || a.x - b.x), p, im, vides, flous);
   const dit = c => ({ id: c.m.itemId, sur: net(c), pareils: [...new Set(c.r.matches.filter(m => m.itemId === c.m.itemId || jumeau(m, c.m)).map(m => m.itemId))], choix: [...new Set(c.r.matches.map(m => m.itemId))].slice(0, 3), ...(t => ({ fir: t > 0, quete: t === 2 }))(trouve(im, c, p)), grille: c.grille, coffre: c.coffre, col: c.col, rang: c.rang, x: c.x, y: c.y, w: c.width, h: c.height, sw: c.slotsWide, sh: c.slotsHigh });
-  return Object.assign(rangees.map(dit), { coffre: rangees.coffre, petites: rangees.petites.map(dit), pas: p });
+  return Object.assign(rangees.map(dit), { coffre: rangees.coffre, petites: rangees.petites.map(dit), nues: rangees.nues.map(g => ({ ...g, l: g.l.map(dit) })), vus: rangees.vus, pas: p });
 }
 if (typeof WorkerGlobalScope !== "undefined") onmessage = async ({ data: { f, n } }) => {
   try {
     if (!index) { const r = await fetch("/api/empreintes"); if (!r.ok) throw new Error("le fichier de reconnaissance manque"); index = decoder(await r.arrayBuffer()); }
     const b = await createImageBitmap(f); let l = [], t, z = 1; // au-delà du 1440p, l'image est réduite : les cases y sont trop grandes pour la grille
-    for (const k of [Math.min(1, 2560 / b.width, 1440 / b.height), .5]) { const w = Math.round(b.width * k), h = Math.round(b.height * k); t = new OffscreenCanvas(w, h); const c = t.getContext("2d", { willReadFrequently: true }); c.drawImage(b, 0, 0, w, h); const d = c.getImageData(0, 0, w, h).data, rgb = new Uint8Array(w * h * 3); for (let i = 0, j = 0; i < d.length; i += 4) { rgb[j++] = d[i]; rgb[j++] = d[i + 1]; rgb[j++] = d[i + 2]; } l = lire({ data: rgb, width: w, height: h }, index); z = k; if (l.length > 2 || l.coffre) break; }
+    for (const k of [Math.min(1, 2560 / b.width, 1440 / b.height), .5]) { const w = Math.round(b.width * k), h = Math.round(b.height * k); t = new OffscreenCanvas(w, h); const c = t.getContext("2d", { willReadFrequently: true }); c.drawImage(b, 0, 0, w, h); const d = c.getImageData(0, 0, w, h).data, rgb = new Uint8Array(w * h * 3); for (let i = 0, j = 0; i < d.length; i += 4) { rgb[j++] = d[i]; rgb[j++] = d[i + 1]; rgb[j++] = d[i + 2]; } l = lire({ data: rgb, width: w, height: h }, index); z = k; if (l.length > 2 || l.coffre || l.nues?.length) break; }
     for (const c of [...l, ...l.petites || []]) if (!c.sur) { const v = new OffscreenCanvas(c.w, c.h); v.getContext("2d").drawImage(t, c.x, c.y, c.w, c.h, 0, 0, c.w, c.h); c.vue = await v.convertToBlob(); }
-    postMessage({ n, l, coffre: l.coffre, petites: l.petites || [], pas: l.pas, z, haut: t.height });
+    postMessage({ n, l, coffre: l.coffre, petites: l.petites || [], nues: l.nues || [], vus: l.vus || [], pas: l.pas, z });
   } catch (err) { postMessage({ n, erreur: err.message }); }
 };

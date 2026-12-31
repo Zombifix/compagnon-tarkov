@@ -1,7 +1,26 @@
 // Chaque capture est une page : le coffre, une caisse. Reprise, elle remplace ce qu'elle montrait. Défilée, elle prolonge sa page. Sinon elle s'ajoute.
 import { estCoffre } from "./caisses.js";
 const communs = (l, P) => { const n = {}; for (const c of P) n[c.id] = (n[c.id] || 0) + 1; return l.filter(c => n[c.id]-- > 0).length; }, part = (l, P) => communs(l, P) / Math.min(l.length, P.length);
-export function ajouter(avant, l, sinon = true, triee = true) {
+// « vu » : ce que la photo montre en plus des objets, dans les colonnes et rangées de la page. « vides » : cases vues sans objet. « flous » : un objet est là, illisible. « autres » : une autre fenêtre est posée dessus. Une case absente de tout ça est cachée : on garde ce qu'on savait d'elle.
+export const decaler = (vu, dc, dr) => vu && { ...vu, ...Object.fromEntries(["vides", "flous", "autres"].map(k => [k, vu[k].map(([c, r, ...t]) => [c + dc, r + dr, ...t])])) };
+const casesDe = (c, r, w = 1, h = 1) => Array.from({ length: w * h }, (_, k) => `${c + k % w}|${r + Math.floor(k / w)}`), siennes = c => casesDe(c.col, c.rang, c.w, c.h);
+// Les anciens objets que la photo ne contredit pas : ni remplacés, ni vus vides. Si la caisse a été rangée entre-temps, un objet retrouvé ailleurs ne compte pas deux fois.
+export function gardes(P, l, vu) {
+  const parti = new Set([...l.flatMap(siennes), ...vu.vides.map(([c, r]) => `${c}|${r}`)]), va = P.filter(c => siennes(c).some(k => parti.has(k))), reste = P.filter(c => !va.includes(c)), place = new Set(P.map(c => `${c.col}|${c.rang}|${c.id}`));
+  if (l.filter(c => place.has(`${c.col}|${c.rang}|${c.id}`)).length >= l.length * .6) return reste;
+  const n = {}; for (const c of l) n[c.id] = (n[c.id] || 0) + 1; for (const c of va) n[c.id]--; return reste.filter(c => !(n[c.id]-- > 0));
+}
+// Une fenêtre posée devant : au moins douze cases cachées d'un seul tenant. Un rectangle juste de la taille d'un objet est plutôt un objet que l'app ne sait pas lire, sauf si on voit une autre fenêtre dessus.
+// Rend les cases cachées et l'endroit, ou null. « zone » : [colonnes, première rangée, dernière rangée exclue].
+export function voile(l, vu, [L, de, a]) {
+  const su = new Set([...l.flatMap(siennes), ...vu.vides.map(([c, r]) => `${c}|${r}`), ...vu.flous.flatMap(x => casesDe(...x))]), dessus = new Set(vu.autres.map(([c, r]) => `${c}|${r}`)), reste = new Set(); let cachees = [];
+  for (let r = de; r < Math.min(a, vu.bas ?? a); r++) for (let c = 0; c < L; c++) if (!su.has(`${c}|${r}`)) reste.add(`${c}|${r}`);
+  for (const k of reste) { reste.delete(k); const bloc = [k]; for (const b of bloc) { const [c, r] = b.split("|").map(Number); for (const v of [`${c + 1}|${r}`, `${c - 1}|${r}`, `${c}|${r + 1}`, `${c}|${r - 1}`]) if (reste.delete(v)) bloc.push(v); }
+    const C = bloc.map(b => b.split("|").map(Number)), e = i => Math.max(...C.map(x => x[i])) - Math.min(...C.map(x => x[i])) + 1; if (bloc.length < 12 || bloc.length === e(0) * e(1) && Math.min(e(0), e(1)) < 3 && !bloc.some(b => dessus.has(b))) continue; cachees.push(...C); }
+  if (!cachees.length) return null; const m = i => cachees.reduce((s, x) => s + x[i] + .5, 0) / cachees.length, x = m(0) / L - .5, y = (m(1) - de) / (a - de) - .5;
+  return { cases: cachees, ou: Math.max(Math.abs(x), Math.abs(y)) < .12 ? "le milieu" : Math.abs(y) >= Math.abs(x) ? y < 0 ? "le haut" : "le bas" : x < 0 ? "la gauche" : "la droite" };
+}
+export function ajouter(avant, l, sinon = true, triee = true, vu = null) {
   const cle = c => `${c.col}|${c.rang}|${c.id}`, pages = Map.groupBy(avant, c => c.p || 0), bas = Math.max(...l.map(c => c.rang)); let mieux = null;
   for (const [p, P] of pages) {
     const A = new Set(P.map(cle)), fin = Math.max(...P.map(c => c.rang)), lues = P.some(c => c.coffre) && new Set(P.map(c => c.rang)); // un coffre lu en partie a des trous : seules ses rangées lues se comparent
@@ -11,13 +30,15 @@ export function ajouter(avant, l, sinon = true, triee = true) {
     const ok = communs(l, P); if (ok >= 8 && ok >= Math.max(l.length, P.length) * .75 && ok > (mieux?.ok || 0)) mieux = { p, d: 0, ok, tout: true };
   }
   if (!mieux && !sinon) return null;
-  const p = mieux ? mieux.p : Math.max(-1, ...pages.keys()) + 1, d = mieux?.d || 0, page = (pages.get(p) || []).filter(c => !mieux.tout && (c.rang < d || c.rang > d + bas)), fixe = pages.get(p)?.some(c => c.coffre), neuve = [...page, ...l.map(c => ({ ...c, rang: c.rang + d, ...fixe && { coffre: 1 } }))], haut = fixe ? 0 : Math.min(...neuve.map(c => c.rang)); // les rangées du coffre sont les vraies : elles ne bougent pas
+  const p = mieux ? mieux.p : Math.max(-1, ...pages.keys()) + 1, d = mieux?.d || 0, page = vu && mieux ? gardes(pages.get(p), l.map(c => ({ ...c, rang: c.rang + d })), decaler(vu, 0, d)) : (pages.get(p) || []).filter(c => !mieux.tout && (c.rang < d || c.rang > d + bas)), fixe = pages.get(p)?.some(c => c.coffre), neuve = [...page, ...l.map(c => ({ ...c, rang: c.rang + d, ...fixe && { coffre: 1 } }))], haut = fixe ? 0 : Math.min(...neuve.map(c => c.rang)); // les rangées du coffre sont les vraies : elles ne bougent pas
   return [...avant.filter(c => (c.p || 0) !== p), ...neuve.map(c => ({ ...c, p, rang: c.rang - haut }))];
 }
 // Une photo du coffre sans sa barre : ses rangées se recoupent avec celles déjà lues. Elle s'y range, quel que soit le mot écrit au-dessus. Sinon null.
 // « dc » : une icône du menu lue à gauche, ou une fenêtre posée devant, décale les colonnes.
-export function auCoffre(cases, l) {
-  const K = cases.filter(c => c.coffre); if (K.length) for (const dc of [0, -1, 1, 2, 3, 4, 5, 6]) { const m = l.map(c => ({ ...c, col: c.col + dc })).filter(c => c.col >= 0 && c.col + c.w <= 10), r = m.length >= l.length * .8 && ajouter(K, m, false, false); if (r) return [...cases.filter(c => !c.coffre), ...r]; }
+export const auCoffre = (cases, l, vu = null) => raccorder(cases, l, vu, c => c.coffre, 10);
+// La même chose pour une caisse dont une fenêtre cache le nom : ses objets sont à leur place, on sait laquelle c'est.
+export function raccorder(cases, l, vu, bonne, large = LARGE) {
+  const K = cases.filter(bonne); if (K.length) for (const dc of [0, -1, 1, 2, 3, 4, 5, 6]) { const m = l.map(c => ({ ...c, col: c.col + dc })).filter(c => c.col >= 0 && c.col + c.w <= large), r = m.length >= l.length * .8 && ajouter(K, m, false, false, decaler(vu, dc, 0)); if (r) return [...cases.filter(c => !bonne(c)), ...r]; }
   return null;
 }
 export const LARGE = 14; // la plus grande caisse du jeu : une grille plus large mélange plusieurs fenêtres
@@ -40,11 +61,14 @@ export function titrer(g, mots, pas, objets = [], loin = 20) {
   }
   return mieux;
 }
-// Une caisse nommée : la page du même nom, tant que ses objets se ressemblent. Mesuré sur deux Junk : la même, un jour après, garde 80 % de ses objets ; l'autre en partage 42 %. Deux caisses du même nom restent deux si tu viens de montrer l'autre. « bas » : la première rangée que l'écran coupe.
-export function nommee(avant, l, titre, titres, t, bas = 99) {
-  const cle = s => s.toLowerCase().replace(/\s+/g, " "), pages = [...Map.groupBy(avant.filter(c => !c.coffre), c => c.p || 0)].map(([p, P]) => ({ p, P, n: part(l, P), ok: communs(l, P), neuve: P.some(c => c.lu > t - FRAIS) })).sort((a, b) => b.n - a.n);
-  const siennes = pages.filter(x => titres[x.p] && cle(titres[x.p]) === cle(titre)), sans = pages.filter(x => !titres[x.p] && x.ok >= 4 && x.n >= .5), la = siennes.find(x => x.n >= .6) || siennes.find(x => !x.neuve) || sans[0], p = la ? la.p : Math.max(-1, ...avant.map(c => c.p || 0)) + 1, doubles = new Set([p, ...sans.map(x => x.p)]);
-  const reste = la && titres[la.p] ? la.P.filter(c => c.rang >= bas) : []; return { p, cases: [...avant.filter(c => !doubles.has(c.p || 0)), ...reste, ...l.map(c => ({ ...c, p }))] };
+// Une caisse nommée : la page du même nom, tant que ses objets se ressemblent. Mesuré sur deux Junk : la même, un jour après, garde 80 % de ses objets ; l'autre en partage 42 %. Deux caisses du même nom restent deux, et une photo ne montre jamais deux fois la même.
+// « max » : combien de caisses de ce nom on voit dans ton coffre, 0 si on ne sait pas. Au-delà, c'est forcément une des connues, vidée ou remplie autrement.
+export function nommee(avant, l, titre, titres, t, vu = null, max = 0) {
+  const cle = s => s.toLowerCase().replace(/\s+/g, " "), vides = new Set(vu?.vides.map(([c, r]) => `${c}|${r}`)), pages = [...Map.groupBy(avant.filter(c => !c.coffre), c => c.p || 0)].map(([p, P]) => ({ p, P, n: l.length ? part(l, P) : 0, ok: communs(l, P), neuve: P.some(c => c.lu > t - FRAIS), videe: P.filter(c => siennes(c).some(k => vides.has(k))).length >= P.length * .5 })).filter(x => !x.P.some(c => c.lu === t)).sort((a, b) => b.n - a.n);
+  const memes = pages.filter(x => titres[x.p] && cle(titres[x.p]) === cle(titre)), sans = pages.filter(x => !titres[x.p] && x.ok >= 4 && x.n >= .5), connues = new Set(avant.map(c => c.p || 0).filter(p => titres[p] && cle(titres[p]) === cle(titre))).size;
+  const la = memes.find(x => x.n >= .6) || memes.find(x => !x.neuve && (x.n >= .45 || x.videe)) || (max && connues >= max ? memes.find(x => !x.neuve) || memes[0] : null) || sans[0], p = la ? la.p : Math.max(-1, ...avant.map(c => c.p || 0)) + 1; if (vu && la && l.length < 4 && memes.filter(x => !x.neuve && x.n === la.n).length > 1) return null; // vide, et deux caisses portent ce nom : rien ne dit laquelle
+  const page = [...la && vu ? gardes(la.P, l, vu) : [], ...l.map(c => ({ ...c, p }))];
+  const doubles = new Set([p, ...sans.filter(x => communs(x.P, page) >= x.P.length * .8).map(x => x.p)]); return { p, cases: [...avant.filter(c => !doubles.has(c.p || 0)), ...page] };
 }
 // La même chose quand la barre a dit où tu en es : ces rangées remplacent les anciennes. Si tu as trié entre-temps, un objet retrouvé ici quitte son ancienne place au lieu de compter deux fois.
 export const FRAIS = 9e5; // une série d'appuis : un quart d'heure
@@ -55,9 +79,9 @@ export function placer(avant, l, v, t, titres = {}) {
   for (const P of recents) cases = ajouter(cases, P);
   return { pareil: r.pareil, cases: recents.length ? poser(cases, l, v, t).cases : cases };
 }
-function poser(avant, l, { rangs, de, a }, t) {
+function poser(avant, l, { rangs, de, a, vu }, t) {
   const pages = [...Map.groupBy(avant, c => c.p || 0)], p = pages.find(([, P]) => P.some(c => c.coffre))?.[0] ?? pages.find(([, P]) => Math.max(...P.map(c => c.col + c.w)) === 10 && Math.max(...P.map(c => c.rang + c.h)) > 14)?.[0] ?? Math.max(-1, ...pages.map(([k]) => k)) + 1;
-  const page = avant.filter(c => (c.p || 0) === p), dans = c => c.rang >= de && c.rang + c.h <= a || l.some(x => x.col < c.col + c.w && c.col < x.col + x.w && x.rang < c.rang + c.h && c.rang < x.rang + x.h), partis = page.filter(dans), cle = c => `${c.col}|${c.rang}|${c.id}`, A = new Set(partis.map(cle));
+  const page = avant.filter(c => (c.p || 0) === p), nues = vu && new Set(vu.vides.map(([c, r]) => `${c}|${r}`)), dans = c => (nues ? siennes(c).some(k => nues.has(k)) : c.rang >= de && c.rang + c.h <= a) || l.some(x => x.col < c.col + c.w && c.col < x.col + x.w && x.rang < c.rang + c.h && c.rang < x.rang + x.h), partis = page.filter(dans), cle = c => `${c.col}|${c.rang}|${c.id}`, A = new Set(partis.map(cle));
   const pareil = l.filter(c => A.has(cle(c))).length >= Math.max(l.length, partis.length) * .6; let reste = page.filter(c => !dans(c) && c.rang < rangs);
   if (!pareil) { const n = {}; for (const c of l) n[c.id] = (n[c.id] || 0) + 1; for (const c of partis) n[c.id]--; reste = reste.filter(c => t - (c.lu || 0) < FRAIS || !(n[c.id]-- > 0)); }
   return { pareil, cases: [...avant.filter(c => (c.p || 0) !== p), ...reste.map(c => ({ ...c, coffre: 1 })), ...l.map(c => ({ ...c, p, lu: t, coffre: 1 }))] };
@@ -93,7 +117,7 @@ function chercher({ data, width, height }, g, pas, terne) {
 }
 // Les photos prises à la suite, à moins de trois minutes l'une de l'autre, font une seule relecture : les premières comptent, même si elles ne montraient rien de neuf.
 const PAUSE = 18e4;
-export const suivre = (s, { de, a, luDe = de, luA = a }, t) => { const d = s && t - s.t <= PAUSE ? s : { d: t, vues: [] }; return { d: d.d, t, vues: [...new Set([...d.vues, ...Array.from({ length: Math.max(0, luA - luDe) }, (_, i) => luDe + i)])] }; };
+export const suivre = (s, { de, a, luDe = de, luA = a, cachees = [] }, t) => { const d = s && t - s.t <= PAUSE ? s : { d: t, vues: [] }; return { d: d.d, t, vues: [...new Set([...d.vues, ...Array.from({ length: Math.max(0, luA - luDe) }, (_, i) => luDe + i).filter(r => !cachees.includes(r))])] }; };
 export const debut = (cases, t) => [...new Set(cases.filter(c => c.coffre && c.lu <= t).map(c => c.lu))].sort((a, b) => b - a).reduce((d, x) => d - x <= PAUSE ? x : d, t);
 // Une rangée est lue si la photo la montrait entière, ou si sept de ses dix cases ont été relues : un gros objet coupé par le bord en prend moins.
 export function rangsLus(cases, { d, vues = [], sur }) {
@@ -111,13 +135,21 @@ export function entieres(l, { rangs, de, a }) {
 // Une capture de tout l'écran montre plusieurs grilles : le coffre, les caisses ouvertes par-dessus, ta poche. Chacune devient sa page ; moins de 10 objets, c'est ce que tu portes.
 // Au bord d'une grille, une lecture faible est une icône du jeu ou un objet coupé par l'écran : elle décalerait toute la page.
 // « vides » : les cases sans objet. Elles disent où est le coffre même quand il n'y reste presque rien.
-export function grilles(l, pas, im, vides = []) {
+// « flous » : les cases dont on voit le cadre sans reconnaître l'objet. Le résultat dit, pour chaque page, ce qui a été vu en plus des objets (« vus »).
+export function grilles(l, pas, im, vides = [], flous = []) {
   const G = []; for (const c of [...l, ...vides]) { const g = G.find(([k]) => ["x", "y"].every(a => { const d = Math.abs(c[a] - k[a]) % pas; return Math.min(d, pas - d) <= pas * .06; })); g ? g.push(c) : G.push([c]); }
-  let coffre; const plein = g => g.filter(c => !vides.includes(c)), calee = g => g.filter(c => !c.faible), barres = new Map(G.filter(g => im && calee(g).length > 1).map(g => [g, barre(im, calee(g), pas)]));
+  const pareille = (c, k) => ["x", "y"].every(a => { const d = Math.abs(c[a] - k[a]) % pas; return Math.min(d, pas - d) <= pas * .06; });
+  let coffre; const plein = g => g.filter(c => !vides.includes(c)), calee = g => g.filter(c => !c.faible), barres = new Map(G.filter(g => im && calee(g).length > 1).map(g => [g, barre(im, calee(g), pas)])); const haute = Math.max(...[...barres.values()].map(b => b?.vues || 0)); for (const [g, b] of barres) if (b && b.vues < haute) barres.set(g, undefined); // un seul coffre à l'écran : la barre la plus haute. Le bord d'une fenêtre peut ressembler à une autre
   const vraies = G.filter(g => barres.get(g) || plein(g).length >= 10), pose = (g, i) => {
-    const B = barres.get(g), s = calee(g), x0 = Math.min(...s.map(c => c.x)), x1 = Math.max(...s.map(c => c.x)), b = s.length ? plein(g).filter(c => !c.faible || c.x >= x0 - pas / 2 && c.x <= x1 + pas / 2 && !(B && c.y + pas > B.bas + 9)) : g, X = Math.min(...b.map(c => c.x)), Y = Math.min(...b.map(c => c.y));
+    const B = barres.get(g), s = calee(g), x0 = Math.min(...s.map(c => c.x)), x1 = Math.max(...s.map(c => c.x)), net = [...s, ...g.filter(c => vides.includes(c) && !c.isolee)], y0 = Math.min(...net.map(c => c.y)), y1 = Math.max(...net.map(c => c.y + (c.height || pas))), b = s.length ? plein(g).filter(c => !c.faible || c.x >= x0 - pas / 2 && c.x <= x1 + pas / 2 && !(B ? c.y + pas > B.bas + 9 : c.y < y0 - pas / 2 || c.y > y1 - pas / 2)) : g, X = Math.min(...b.map(c => c.x)), Y = Math.min(...b.map(c => c.y));
     if (B) { const v = coffre = { rangs: B.rangs, de: Math.ceil(B.haut - .3), a: Math.floor(B.haut + B.vues + .15) }, situer = c => ({ col: 10 - Math.round((B.x - c.x) / pas), rang: Math.round((c.y - B.y) / pas + B.haut) }), l = b.map(c => ({ ...c, grille: i, coffre: v, ...situer(c) })); Object.assign(v, entieres([...l, ...g.filter(c => vides.includes(c)).map(c => ({ ...c, ...situer(c) }))], v)); return l; }
     return b.map(c => ({ ...c, grille: i, col: Math.round((c.x - X) / pas), rang: Math.round((c.y - Y) / pas) }));
   }, out = (vraies.length ? vraies : [l]).flatMap(pose), petites = vraies.length ? G.filter(g => !vraies.includes(g) && plein(g).length > 1).flatMap((g, i) => pose(plein(g), vraies.length + i)) : []; // une petite caisse ne compte que si son nom se lit
-  return Object.assign(out, { coffre, petites });
+  // Une caisse vidée n'a plus d'objet pour la situer : ses cases vides la montrent encore.
+  const nues = G.filter(g => im && !barres.get(g) && plein(g).length < 2 && g.length >= 12).map((g, i) => { const X = Math.min(...g.map(c => c.x)), Y = Math.min(...g.map(c => c.y)); return { x: X, y: Y, col: 0, rang: 0, grille: 1e3 + i, l: plein(g).map(c => ({ ...c, grille: 1e3 + i, col: Math.round((c.x - X) / pas), rang: Math.round((c.y - Y) / pas) })) }; });
+  const ou = (c, o) => [Math.round((c.x - o.x) / pas) + o.col, Math.round((c.y - o.y) / pas) + o.rang], tous = [...out, ...petites], origines = [...[...Map.groupBy(tous, c => c.grille).values()].map(g => g[0]), ...nues];
+  const vus = origines.map(o => ({ grille: o.grille, bas: im && Math.floor((im.height - o.y) / pas + .1) + o.rang, vides: vides.filter(c => !c.isolee && pareille(c, o)).map(c => ou(c, o)), flous: flous.filter(c => pareille(c, o)).map(c => [...ou(c, o), c.slotsWide, c.slotsHigh]), autres: tous.filter(c => !pareille(c, o)).map(c => ou({ x: c.x, y: c.y }, o)) }));
+  return Object.assign(out, { coffre, petites, nues, vus });
 }
+// Ce qu'une photo montre : tes quêtes, ton coffre, les deux à la fois, ou rien de connu. « tasks » : la page des quêtes y est écrite. « plein » : tout l'écran a été pris, deux objets isolés n'y prouvent rien.
+export const sorte = (tasks, data, plein) => tasks ? !data.erreur && (data.coffre || data.l.length >= 10) ? "deux" : "quetes" : !data.erreur && (data.coffre || data.petites.length || data.nues.length || data.l.length >= (plein ? 6 : 2)) ? "coffre" : "rien";

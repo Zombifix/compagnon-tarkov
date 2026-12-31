@@ -4,7 +4,7 @@ import { S, $, nb, pic, obj, objet, tete, carte, maj, versCarte, focus, rendre a
 import { geste } from "./briefing.js"; import * as Guide from "./guide.js"; import { parcours } from "./guide.js"; import * as Route from "./route.js";
 import { secteursDe } from "./table.js";
 import { aide } from "./panorama.js";
-import { Carte, rond, aire, vignette, pointDans, cote, parMetre } from "./carte.js"; import * as Points from "./points.js"; import * as Caches from "./cachettes.js"; import { repere } from "./pourquoi.js"; import { finirVite } from "./valider.js"; import { secours } from "./depart.js"; import * as Ramasser from "./ramasser.js";
+import { Carte, rond, aire, vignette, pointDans, cote, parMetre } from "./carte.js"; import * as Points from "./points.js"; import * as Caches from "./cachettes.js"; import { repere } from "./pourquoi.js"; import { finirVite } from "./valider.js"; import { secours } from "./depart.js"; import * as Ramasser from "./ramasser.js"; import { cartesPour, classe, pct as chance } from "./trouver.js";
 let M = null; export const oublier = () => { M = null; };
 export const court = n => n.replace("(fusée détresse)", "avec fusée").replace(/ \((?!ZB).*?\)/, "").replace("Bunker des contrebandiers (ZB-1012)", "ZB-1012").replace("Voie ferrée vers la Réserve", "Voie ferrée").replace("Bateau des contrebandiers", "Bateau"), pct = n => Math.round(n * 100) + " %";
 export const CAUSES = [["joueur", "Un joueur", "eliminer"], ["scav", "Un Scav", "depart"], ["boss", "Un boss", "boss"], ["sniper", "Un sniper", "reperer"], ["mine", "Une mine", "mine"], ["blessure", "Mes blessures", "condition"], ["temps", "Le temps", "temps"]];
@@ -34,14 +34,14 @@ function ranger(l) {
   });
 }
 const zones = () => vraisBoss(carte()).flatMap(b => { const v = b.zones.map((z, i) => ({ b, z, id: b.id + (b.variante || "") + i, c: b.chance * z.chance })); return v; }).filter(z => z.c >= .02).sort((a, b) => b.c - a.c);
-export const nomDe = p => C.nomLieu(carte(), p) || pres(p);
+export const nomDe = p => p.coin || C.nomLieu(carte(), p) || pres(p);
 // ---------- Ce que tu chasses en chemin ----------
 let ch = null; const CIBLES = { scav: "Scavs", tireur: "Scavs snipers", joueur: "Joueurs" };
 export function chasses() { // les quêtes sans endroit imposé, regroupées quand elles visent la même chose
-  if (ch?.an === S.an && ch.c === S.carte) return ch.l; const g = {}; for (const x of C.enChemin(S.jeu, S.etat, carte(), S.an, S.points, focus()?.id)) { const t = C.cibleDe(x.o), nom = x.but === "butin" ? objet(x.zones[0].ids[0]).c : t === "boss" ? x.zones[0].nom : CIBLES[t], k = x.but + nom + (x.zones[0].zone ? x.o.id : ""); (g[k] ||= { id: x.o.id, nom, but: x.but, zones: x.zones, l: [] }).l.push(x); }
+  if (ch?.an === S.an && ch.c === S.carte) return ch.l; const g = {}; for (const x of C.enChemin(S.jeu, S.etat, carte(), S.an, S.points, focus()?.id)) { const m = x.but === "butin" && x.o.objets.some(classe) && cartesPour(x.o.objets).find(y => y.c === S.carte); if (m) x.zones = Route.arrets(carte(), m.l.slice(0, 6)).map(a => ({ ...a, coin: a.nom, n: a.pts.length })); const t = C.cibleDe(x.o), nom = x.but === "butin" ? objet(x.zones[0].ids[0]).c : t === "boss" ? x.zones[0].nom : CIBLES[t], k = x.but + nom + (x.zones[0].zone ? x.o.id : ""); (g[k] ||= { id: x.o.id, nom, but: x.but, zones: x.zones, l: [] }).l.push(x); }
   ch = { an: S.an, c: S.carte, l: Object.values(g) }; return ch.l;
 }
-const coinsDe = x => x.zones.slice(0, x.zones[0].zone ? 8 : 6), motZone = (x, z, i) => x.but === "butin" ? z.n > 1 ? `${z.n} endroits` : "1 endroit" : z.chance != null ? pct(z.chance) : !i ? "Le plus sûr" : z.n >= x.zones[0].n * .6 ? "Souvent" : "Parfois";
+const coinsDe = x => x.zones.slice(0, x.zones[0].zone ? 8 : 6), motZone = (x, z, i) => x.but === "butin" ? z.s ? chance(z.s) : z.n > 1 ? `${z.n} endroits` : "1 endroit" : z.chance != null ? pct(z.chance) : !i ? "Le plus sûr" : z.n >= x.zones[0].n * .6 ? "Souvent" : "Parfois";
 const formeZone = (z, c = "chasse") => z.zone ? aire(S.carte, z.zone, c) : rond(S.carte, z, Math.min(z.r || 30, 90) * parMetre(S.carte), c);
 export const resume = () => { const n = points().length; return n ? `${pl(n, "endroit")} pour tes quêtes` : "Aucune quête ici"; };
 // ---------- Tout ce qui compte sur cette carte, sans ordre imposé ----------
@@ -142,7 +142,7 @@ export function rendre(p, neuf) {
   $(".titre-raid", p).innerHTML = L === "guide" ? Guide.titre() : "";
   const h = K.fiche(); $("aside", p).className = L === "butin" && !Points.precis() ? "r-liste" : L === "route" ? "r-route" : L === "guide" ? "g-carton" : "verre"; $("aside", p).innerHTML = h; $("aside", p).hidden = !h;
   cadre(); M.el.dataset.c = L; M.etiquette = l => {
-    const i=S.D.loot[S.carte]?.findIndex(x=>x.nom===l.nom);
+    const i=S.D.loot[S.carte]?.findIndex(x=>x.nom===C.nomLong(carte(),l));
     return i>=0 ? `<button data-a="secteur-butin" data-v="${S.carte}|${i}">${e(l.nom)}</button>` : e(l.nom);
   };
   M.lieux = L !== "guide" && L !== "route" ? carte().lieux : []; // chaque arrêt porte déjà le nom de son lieu
@@ -151,7 +151,8 @@ export function rendre(p, neuf) {
 function cadre() { // la place que laissent les panneaux posés sur la carte
   const r = parseFloat(getComputedStyle(document.documentElement).fontSize); if (S.lentille === "guide") { const etroit = innerWidth <= 740 && innerWidth < innerHeight; M.libre = etroit ? [33*r, 2*r, 24*r, 2*r] : [9*r, S.pres ? 60*r : 0, 12.4*r, 0]; M.air = etroit ? [6*r, 7*r, 6*r, 7*r] : [7*r, 42*r, 6*r, 46*r]; return; }
   if (S.lentille === "route") { const bas = innerWidth <= 1100; M.libre = bas ? [9*r, 0, $("#page aside").offsetHeight, 0] : [9*r, 0, 0, 58*r]; M.air = [11*r, 34*r, 11*r, 22*r]; return; }
-  const bas = innerWidth <= 1100 && $("#page aside.r-liste"); if (bas) { M.libre = [24 * r, 2 * r, bas.offsetHeight, 2 * r]; M.air = [8 * r, 6 * r, 3 * r, 6 * r]; return; }
+  // En étroit, le panneau passe sous la carte : elle prend toute la largeur au-dessus de lui, quelle que soit la vue. On mesure le panneau plutôt que de supposer sa place.
+  const pan = $("#page>aside:not([hidden])") || $("#page>.liste-raid:not([hidden])"), la = pan?.getBoundingClientRect(), bas = innerWidth <= 1100 && (la ? la.width > innerWidth * .6 : innerWidth <= 740); if (bas) { M.libre = [24 * r, 2 * r, la ? $("#terrain").getBoundingClientRect().bottom - la.top : 2 * r, 2 * r]; M.air = [8 * r, 6 * r, 3 * r, 6 * r]; return; }
   M.libre = S.lentille === "quetes" ? [17 * r, 2 * r, 8 * r, 50 * r] : [(["butin", "cachettes"].includes(S.lentille) ? 24 : 17) * r, 3 * r, 8 * r, S.lentille === "butin" && !Points.precis() ? 66 * r : 50 * r]; M.air = [(S.lentille === "butin" && !Points.precis() ? 28 : 9) * r, 7 * r, 3 * r, 6 * r];
 }
 export const menu = () => Object.entries(COUCHES).filter(([id]) => id === "guide" ? S.plan.arrets.length : id !== "route" && (id !== "cachettes" || Caches.existe())).map(([id, c]) => [id, c.nom]), zonesDe = nom => zones().filter(z => z.b.nom === nom);
@@ -171,7 +172,7 @@ function bilan() {
   const etapes = [...new Map(S.plan.arrets.flatMap(a => a.taches.map(t => [t.o.id, t]))).values()];
   if (etapes.length && S.session) S.session.etapes ??= etapes;
   const partiel = (S.session?.etapes || etapes).filter(t => !S.etat.faites[t.q.id]);
-  ouvrir(`<div class="fin-raid"><h2>Raid fini sur ${e(carte().nom)}</h2>  <h3>Pour tes quêtes, montre-moi la page Tasks</h3><button class="colle" data-a="coller-quetes">${li("photo")}<p><b>Coller une capture</b><span>Je coche tout ce que tu as rendu</span></p></button>${partiel.length ? `<h3>Étapes faites sans rendre la quête</h3><div class="partiel">${partiel.map(t => `<button data-a="partiel" data-v="${t.o.id}" aria-pressed="${!!S.etat.objectifs[t.o.id]}">${S.etat.objectifs[t.o.id] ? "✓ " : "□ "}${e(geste(t.o))}</button>`).join("")}</div>` : ""}${l.length ? `<h3>Ou touche celles que tu as rendues</h3><ul class="lignes-releve">${l.map(q => `<li><button data-a="rendue" data-v="${q.id}" aria-label="${e(q.nom)}, je l'ai rendue">${tete(q.vendeur)}<b>${e(q.nom)}</b><i class="rond">${li("ok")}</i></button></li>`).join("")}</ul>` : ""}<div class="issue"><button class="grand vert" data-a="sorti">Je suis sorti</button><button class="doux" data-a="mourir">Je suis mort</button></div></div>`);
+  ouvrir(`<div class="fin-raid"><h2>Raid fini sur ${e(carte().nom)}</h2>  <h3>Prends une photo de Tasks ou de ton coffre</h3><button class="colle" data-a="mettre-a-jour">${li("photo")}<p><b>Mettre à jour</b><span>Tes quêtes ou ton coffre, je reconnais tout seul</span></p></button>${partiel.length ? `<h3>Étapes faites sans rendre la quête</h3><div class="partiel">${partiel.map(t => `<button data-a="partiel" data-v="${t.o.id}" aria-pressed="${!!S.etat.objectifs[t.o.id]}">${S.etat.objectifs[t.o.id] ? "✓ " : "□ "}${e(geste(t.o))}</button>`).join("")}</div>` : ""}${l.length ? `<h3>Ou touche celles que tu as rendues</h3><ul class="lignes-releve">${l.map(q => `<li><button data-a="rendue" data-v="${q.id}" aria-label="${e(q.nom)}, je l'ai rendue">${tete(q.vendeur)}<b>${e(q.nom)}</b><i class="rond">${li("ok")}</i></button></li>`).join("")}</ul>` : ""}<div class="issue"><button class="grand vert" data-a="sorti">Je suis sorti</button><button class="doux" data-a="mourir">Je suis mort</button></div></div>`);
 }
 function fin(issue, mort = null) {
   const fait = Object.keys(S.etat.faites).filter(id => S.etat.faites[id] && !S.session.faites.has(id));

@@ -1,0 +1,212 @@
+#page.s-cocher{inset:9rem 0 0;background:#11130f}
+body[data-vue=cocher] #mot.verre{bottom:2.4rem}
+@media(max-width:740px) and (orientation:portrait){#page.s-cocher{inset:14.1rem 0 0}} /* le menu passe sur deux lignes */
+
+/* La barre de rendu appartient aux deux listes. La fiche conserve toute sa hauteur. */
+#page .k-root{
+  --marge:clamp(3rem,calc(4vw - 3rem),4.8rem);
+  position:absolute;inset:0;display:grid;overflow:hidden;
+  grid-template-columns:clamp(34rem,18%,38rem) minmax(0,30%) minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr) auto auto;
+  background:#11130f;color:var(--os);font-size:2rem;line-height:1.28;
+  scrollbar-color:#cec5a465 transparent
+}
+.k-root :is(.k-sellers,.k-scroll,.k-detail){min-height:0;min-width:0;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+#page .k-root button{border-radius:0;text-align:left;transition:background-color .16s,color .16s}
+#page .k-root :is(button,a):focus-visible{outline:.3rem solid var(--jaune);outline-offset:-.3rem}
+.k-root .k-link{display:inline-flex;align-items:center;gap:1rem;color:var(--jaune);font-size:1.9rem;text-decoration:none;padding:.8rem 0}
+.k-root b{font-weight:700}
+.k-root :is(h1,h2){text-wrap:balance;font-weight:700}
+#page .k-root h3{margin:0;color:var(--doux);text-transform:none;letter-spacing:0;font:400 1.9rem/1.2 var(--titre)}
+.k-root .k-brief .k-done{color:var(--vert)}
+
+/* Le compteur reste sur la ligne du nom et ne réduit jamais la place du niveau. */
+.k-root .k-sellers{grid-area:1/1;display:flex;flex-direction:column;background:#0d0f0b;padding:1.4rem 0}
+.k-root .k-sellers>button{display:flex;align-items:center;gap:1.5rem;flex:none;min-height:8.7rem;padding:1.2rem 1.6rem 1.2rem var(--marge)}
+.k-root .k-sellers .tete{width:5.8rem;height:5.8rem;flex:none}
+.k-root .k-sellers span{flex:1}
+.k-root .k-sellers b,.k-root .k-sellers em{display:flex;align-items:center;gap:.45rem}
+.k-root .k-sellers b{font-size:2.2rem;justify-content:space-between}
+.k-root .k-sellers em{color:var(--vert);font-size:1.9rem}
+.k-root .k-sellers small{display:block;color:var(--doux);font-size:1.8rem;white-space:nowrap;margin-top:.25rem}
+.k-root .k-sellers .k-story{border-bottom:1px solid var(--trait);margin-bottom:1.4rem}
+.k-root .k-sellers [aria-current=true]{background:#161812}
+.k-root .k-sellers [aria-current=true] b,.k-root .k-name[aria-current=true] b{color:var(--jaune)}
+.k-root .k-import{grid-area:2/1;padding:2.3rem 1rem 2.3rem var(--marge);background:#0d0f0b;font-size:1.8rem}
+.k-root .k-import svg{width:2.6rem;height:2.6rem}
+
+/* Le choix du classement : deux mots, sans cadre. Celui qui compte est clair, l'autre s'efface. */
+.k-root .k-tri{display:flex;gap:2.2rem;flex:none;padding:.4rem 1.6rem .6rem var(--marge)}
+.k-root .k-tri p{display:none}
+.k-root .k-tri button{min-height:5rem;font-size:1.8rem;color:var(--doux);white-space:nowrap}
+.k-root .k-tri button[aria-pressed=true]{color:var(--os);background:linear-gradient(var(--jaune),var(--jaune)) 0 calc(100% - .9rem)/100% .2rem no-repeat}
+.k-root .k-vue{display:grid;place-items:center;width:8.4rem;height:5.8rem;flex:none;background:#1d2019 center/cover;color:var(--doux)}
+.k-root .k-vue svg{width:2.8rem;height:2.8rem}
+.k-root .k-sellers>.k-lieu{min-height:7.8rem;padding-block:.9rem}
+.k-root .k-fil .k-name{padding-left:4.9rem}
+.k-root .k-list:not(:has(.k-check)) .k-fil .k-name{padding-left:0}
+.k-root .k-steps small{display:block;margin-top:.4rem;font-size:2rem;line-height:1.2;font-weight:400;letter-spacing:0;color:var(--os)}
+.k-root .mini-carte .autre{width:1.3rem;height:1.3rem;background:var(--os)}
+
+/* Le seul bouton plein, toujours sous la main : posé sur la carte, au bas de la fiche. */
+.k-root .k-go{position:sticky;bottom:3rem;z-index:2;display:flex;justify-content:flex-end;flex:none;height:0;align-items:flex-end;padding-right:var(--marge);pointer-events:none}
+.k-root .k-go .grand{pointer-events:auto;height:6rem;font-size:2.1rem;box-shadow:0 .6rem 2rem #0009}
+.k-root:not(.k-open):has(.k-bar:not([hidden])) .k-go .grand{background:#11130f;color:var(--os);border:1px solid #928f81} /* un seul bouton plein : dès que tu coches, c'est « C'est rendu » */
+.k-root .k-detail:has(.k-go) .legende{bottom:10.6rem}
+
+/* Le retour de raid se lit avec les noms du jeu. */
+.k-root .k-list{grid-area:1/2/3/3;min-height:0;display:flex;flex-direction:column;border-right:1px solid var(--trait);--bord-liste:clamp(2.4rem,1.65vw,3.4rem)}
+.k-root .k-list header{padding:3.3rem var(--bord-liste) 1.2rem}
+.k-root .k-list h2{font-size:3.1rem}
+.k-root .k-list p{margin-top:.65rem;color:var(--doux)}
+.k-root .k-list p.k-done,.k-root .k-sellers .k-done small{color:var(--vert)}
+.k-root .k-scroll{padding:1.2rem 0 3rem}
+#page .k-root .k-scroll h3{color:var(--os);font-weight:700;padding:2.6rem var(--bord-liste) .8rem}
+#page .k-root .k-scroll h3:first-child{padding-top:.8rem}
+.k-root .k-row{display:flex;align-items:stretch;padding:0 var(--bord-liste);transition:background-color .16s}
+.k-root .k-row:has([aria-current=true]){background:#24251c}
+.k-root .k-check{display:grid;align-content:center;flex:none;width:4.9rem}
+.k-root .k-check i{display:grid;place-items:center;width:2.9rem;height:2.9rem;border:.2rem solid #928f81;color:#171711}
+.k-root .k-check svg{opacity:0;width:2.2rem;height:2.2rem}
+.k-root .k-check[aria-checked=true] i{background:var(--vert);border-color:transparent}
+.k-root .k-check[aria-checked=true] svg{opacity:1}
+.k-root .k-name{flex:1;min-width:0;min-height:7.9rem;padding:1.35rem 0;line-height:1.2}
+.k-root .k-name span{display:flex;align-items:baseline;justify-content:space-between;gap:1.2rem;flex-wrap:wrap;row-gap:.3rem}
+.k-root .k-name b{font-size:2.2rem}
+.k-root .k-name small{display:block;font-size:1.85rem;margin-top:.45rem;color:var(--doux);text-wrap:pretty}
+.k-root .k-name em{flex:none;font-size:1.75rem;color:var(--doux)}
+.k-root [aria-checked=true]+.k-name b{text-decoration:line-through}
+
+/* Une consigne domine la fiche. La photo garde son format natif, même au chargement. */
+.k-root .k-detail{grid-area:1/3/4/4;display:flex;flex-direction:column;container:fiche-mission / inline-size;background:#161812}
+.k-root .k-back{display:none}
+.k-root .k-content{flex:none;display:grid;grid-template-columns:minmax(0,1fr);gap:2.4rem;padding:3.6rem var(--marge) 3.4rem;align-items:start;overflow-wrap:break-word}
+.k-root .k-content:not(:has(.k-image)) figure{max-width:76rem}
+.k-root .k-content:has(.k-image){grid-template-columns:min(36%,39rem,628px) minmax(0,1fr);gap:4rem}
+.k-root .k-image{width:100%;aspect-ratio:314/177;object-fit:contain}
+.k-root figcaption,.k-root .k-brief footer{display:flex;align-items:center;flex-wrap:wrap;gap:.8rem 2.2rem}
+.k-root figcaption{justify-content:space-between}
+.k-root .k-image+figcaption{margin-top:1.2rem}
+.k-root figcaption h2,.k-root .k-brief>h2{font-size:2.6rem}
+.k-root figcaption button{flex:none}
+.k-root .k-brief{display:grid;grid-template-columns:minmax(0,1fr);max-width:76rem;gap:2.4rem}
+.k-root .k-steps{display:grid;grid-template-columns:minmax(0,1fr);gap:1.5rem}
+.k-root .k-steps b,.k-root .k-key span{min-width:0}
+.k-root .k-detail h1{font-size:clamp(4.4rem,4.6cqw,5.2rem);line-height:1.04;letter-spacing:-.02em}
+.k-root .k-steps button{display:flex;align-items:baseline;gap:1.3rem;width:100%;min-height:4rem}
+.k-root .k-steps i{flex:none;width:2.6rem;font-size:2rem;color:var(--doux)}
+.k-root .k-steps [aria-current=true] i{color:var(--jaune)}
+.k-root .k-steps [aria-current=false],.k-root .k-steps li>b{font-size:2.2rem;color:var(--doux)}
+.k-root .k-steps p,.k-root .k-key,.k-root .k-brief .k-done{display:flex;align-items:center;gap:1.5rem}
+.k-root .k-steps p,.k-root .k-key{color:var(--doux);text-wrap:pretty}
+.k-root .k-steps p{margin-top:1rem}
+.k-root .k-steps h1:has(button)+p{margin-left:3.9rem}
+.k-root .k-steps p>*,.k-root .k-key img{flex:none;width:6rem;height:6rem;object-fit:contain}
+.k-root .k-steps p>.obj,.k-root .k-key img{filter:brightness(1.35)}
+.k-root .k-key b{display:block;color:var(--rouge);font-size:2.2rem}
+.k-root .k-brief footer{gap:1rem 2.4rem}
+.k-root .k-brief .doux{font-size:2rem}
+.k-root .k-brief .gagne{margin:0;gap:1rem 2.2rem}
+.k-root .gagne li{font-size:2.2rem;gap:.9rem}
+.k-root .gagne .ic{width:2.6rem;height:2.6rem;color:var(--os)}
+.k-root .gagne img{width:4.2rem;height:4.2rem}
+.k-root .k-next p{margin-top:.5rem}
+@container fiche-mission (width < 94rem){
+  .k-root .k-content:has(.k-image){grid-template-columns:100%;gap:2.8rem}
+  .k-root figure:has(.k-image){display:grid;grid-template-columns:min(48%,31.4rem,628px) minmax(0,1fr);align-items:center;gap:3rem}
+  .k-root .k-image+figcaption{margin:0;display:block}
+  .k-root figcaption h2{font-size:2.9rem}
+}
+
+/* fiche.css centre déjà les 128 × 96 rem. On agrandit le monde entier et ses repères
+   dans le même rapport si une dimension de la scène dépasse le cadre. */
+.k-root .k-scene{position:relative;overflow:hidden;container:lieu-mission / size;flex:1 0 46rem;background:#11130f}
+.k-root .monde-etape{scale:max(1,tan(atan2(100cqw,128rem)),tan(atan2(100cqh,96rem)))}
+.k-root .k-map{position:absolute;inset:0;background:center/cover}
+.k-root .titre-lieu{padding:2.8rem var(--marge) 0;background:linear-gradient(to bottom,#0d0f0bf2,transparent) top/100% 15rem no-repeat}
+#page .k-root .titre-lieu h2{font-size:3.4rem;line-height:1.08;text-shadow:0 .2rem .5rem #000}
+.k-root .titre-lieu small{display:block;font:400 1.9rem/1.2 var(--titre);letter-spacing:0;margin-bottom:.6rem}
+.k-root .pile{flex:none;gap:.3rem}
+.k-root .pile li{min-width:18rem;padding:.65rem 1.2rem;background:#11130fd9;color:var(--doux)}
+.k-root .pile .la{background:var(--jaune);color:#171711}
+.k-root .porte:not(.la){display:none}
+.k-root .mini-carte{left:var(--marge);bottom:3rem;scale:.76;transform-origin:left bottom}
+.k-root .mini-carte span{font-size:2.4rem}
+.k-root .legende{right:var(--marge);bottom:3rem;max-width:48%;font-size:1.8rem}
+.k-root .k-alone{flex:1;display:grid;place-content:center;justify-items:center;gap:2rem;padding:3rem;text-align:center}
+.k-root .k-scene .k-alone{height:100%}
+.k-root .k-alone>:is(img,.ic){width:18rem;height:18rem;object-fit:contain}
+.k-root .k-alone h2{font-size:3rem}
+@container lieu-mission (height < 58rem){
+  .k-root .pile li{padding-block:.45rem}
+  .k-root .mini-carte{scale:.68;bottom:2.4rem}
+  .k-root .mini-carte span{font-size:2.6rem}
+}
+@container lieu-mission (width < 64rem){
+  .k-root .titre-lieu{gap:1.4rem;padding:2rem}
+  #page .k-root .titre-lieu h2{font-size:2.8rem}
+  .k-root .pile li:not(.la){display:none}
+  .k-root .pile .la{min-width:0;font-size:1.9rem}
+  .k-root .mini-carte{left:2rem;bottom:2rem;scale:.6}
+  .k-root .mini-carte span{font-size:2.9rem}
+  .k-root .legende{bottom:2rem;right:2rem}
+}
+
+.k-root .k-bar{grid-area:3/1/4/3;display:flex;align-items:center;gap:2rem;padding:1.6rem 2.4rem 1.6rem var(--marge);background:#0e0f0d;border-top:1px solid var(--trait)}
+.k-root .k-bar p{flex:1}
+.k-root .k-bar span{display:block;font-size:1.9rem;color:var(--vert)}
+.k-root .k-bar button{flex:none}
+.k-root .k-bar .grand{height:6rem;padding:0 2.6rem;font-size:2.2rem}
+
+/* Sur téléphone, la liste reste à sa position tant que la fiche est ouverte. */
+@media(max-width:740px) and (orientation:portrait){
+  #page .k-root{--marge:2.4rem;grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr) auto auto}
+  /* Tous les vendeurs d'un coup d'oeil : une rangée qui défile en cachait six sur neuf. */
+  .k-root .k-sellers{grid-area:1/1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0 0 1rem;overflow:visible;border-bottom:1px solid var(--trait)}
+  .k-root .k-sellers>button{position:relative;flex-direction:column;justify-content:center;min-height:11.4rem;gap:.8rem;padding:1.2rem .4rem}
+  .k-root .k-sellers>button:not(.k-story) span{flex:none}
+  .k-root .k-sellers>button:not(.k-story) small{display:none}
+  .k-root .k-sellers b{font-size:1.9rem}
+  .k-root .k-sellers em{position:absolute;top:1.2rem;left:calc(50% + 3.4rem)}
+  .k-root .k-tri{grid-area:1/3/2/-1;justify-content:flex-end;padding:0 var(--marge) 0 0;align-items:center;min-height:8.4rem;margin-bottom:.6rem;border-bottom:1px solid var(--trait)}
+  .k-root .k-tri p{display:block;flex:1;padding-left:var(--marge);font-size:1.8rem;color:var(--doux);text-wrap:balance}
+  .k-root .k-sellers:has(.k-lieu){grid-template-columns:repeat(5,minmax(0,1fr))}
+  .k-root .k-sellers:has(.k-lieu) .k-tri{grid-column:1/-1}
+  .k-root .k-sellers>.k-lieu{min-height:11.4rem;padding-block:1.2rem}
+  .k-root .k-vue{width:9.6rem;height:5.4rem}
+  .k-root .k-go{bottom:0;height:auto;padding:1.4rem var(--marge);background:#0d0f0b;border-top:1px solid var(--trait);pointer-events:auto}
+  .k-root .k-go .grand{flex:1;height:6.6rem;box-shadow:none}
+  #page .k-root .k-detail:has(.k-go) .legende{bottom:2rem}
+  .k-root .k-fil .k-name{padding-left:6.4rem}
+  .k-root .k-sellers .k-story{grid-area:1/1/2/3;align-items:flex-start;min-height:8.4rem;padding-inline:var(--marge);margin:0 0 .6rem}
+  .k-root .k-sellers .k-story b{font-size:2.2rem}
+  .k-root .k-sellers em:not(:empty){background:#0d0f0b;padding:.1rem .4rem}
+  .k-root .k-list{grid-area:2/1/3/2;border:0}
+  .k-root .k-list header{padding-block:2rem .5rem}
+  .k-root .k-list h2{font-size:3.6rem}
+  .k-root .k-check{width:6.4rem}
+  .k-root .k-check i{width:3.6rem;height:3.6rem}
+  .k-root .k-name{min-height:8.6rem}
+  .k-root .k-import{grid-area:4/1;padding:1.8rem 1rem 1.8rem var(--marge)}
+  .k-root .k-detail{visibility:hidden;grid-area:1/1/3/2}
+  .k-root.k-open .k-detail{visibility:visible}
+  .k-root.k-open :is(.k-list,.k-sellers){visibility:hidden}
+  .k-root.k-open :is(.k-import,.k-bar){display:none} /* la fiche prend tout l'écran : on rend depuis la liste */
+  .k-root .k-back{display:flex;flex:none;padding:1.8rem var(--marge);background:#0d0f0b}
+  .k-root .k-back svg{rotate:90deg;width:2.6rem;height:2.6rem}
+  .k-root .k-content{padding-block:2.6rem}
+  .k-root .k-steps button{min-height:6rem}
+  .k-root .k-scene{flex-basis:54rem}
+  .k-root .k-bar{grid-area:3/1;display:grid;grid-template-columns:1fr auto;gap:.8rem 2rem;padding:1.6rem var(--marge)}
+  .k-root .k-bar p{grid-column:1/-1}
+  .k-root .k-bar .grand{height:6.6rem}
+}
+@media(hover:hover) and (pointer:fine){
+  .k-root :is(.k-row,.k-sellers>button):hover{background-color:#1d2019}
+  .k-root :is(.k-name,.k-sellers>button,.k-steps button):hover b{color:var(--jaune)}
+  .k-root .k-link:hover{color:var(--os)}
+  .k-root .k-check:hover i{border-color:var(--jaune)}
+}
+@media(prefers-reduced-motion:reduce){
+  #page .k-root *{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+}

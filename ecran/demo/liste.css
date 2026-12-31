@@ -97,7 +97,7 @@
 .chez-fence>div{display:grid;align-content:start;gap:3rem}.chez-fence h3{padding-bottom:.8rem}
 
 /* Les ateliers : la même lecture que les quêtes, un verdict par fabrication */
-.ateliers{inset:14.6rem 0 0;grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
+.ateliers{inset:11.4rem 0 0;grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
 .ateliers .gens{grid-template-columns:9rem}.ateliers .gens .station{width:5.6rem;height:5.6rem;margin-left:1rem;object-fit:contain;flex:none}
 .ateliers .gens span{font-size:1.75rem;text-wrap:balance}.ateliers .gens small{font-size:1.6rem;text-wrap:nowrap}.ateliers .gens .vide .station{opacity:.35}
 .ateliers .liste-et-carte{grid-template-columns:minmax(0,1fr) 58rem;gap:3rem}
@@ -128,7 +128,7 @@
 /* Téléphone : tout s'empile, les rangées du haut défilent sous le doigt. */
 @media(max-width:740px) and (orientation:portrait){
  .ta-liste{inset:14rem 0 0;display:block;overflow:hidden auto}
- .ta-liste:is(.onglet-quetes,.ateliers){inset:20rem 0 0}
+ .ta-liste:is(.onglet-quetes,.ateliers){inset:20rem 0 0}.ta-liste.ateliers{inset:15.4rem 0 0}
  .bande-liste,.gens,.ateliers .gens{grid-template-columns:none;grid-auto-columns:20rem;overflow:auto hidden;padding-inline:2rem;scrollbar-width:none}
  .gens{grid-auto-columns:max-content}.gens button{padding-right:1.6rem}.gens button:first-child{padding:0 1.8rem}
  .liste-et-carte,.ateliers .liste-et-carte{display:block}

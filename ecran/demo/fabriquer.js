@@ -1,5 +1,5 @@
 // Ateliers : pour chacun, ce qui rapporte et ce qu'il ne faut pas fabriquer. Prix de revente chez un vendeur (le marché entre joueurs est fermé), moins ce que valent les ingrédients et le carburant.
-import { e, ic, pl } from "../outils.js"; import { SANITAIRES, carburant, gainEnsemble } from "../cerveau.js"; import { S, $, nb, pic, obj, objet, tete, vendeur, maj, rendre, besoins, quete, dire, aller } from "./demo.js"; import { dispo } from "./pages.js"; import { coffre, combien, replacer } from "./coffre.js"; import { chantier, consommer, estArgent, libre, lu, promisA, trier } from "./tri.js"; import { mil } from "./ramasser.js";
+import { e, ic, pl } from "../outils.js"; import { SANITAIRES, carburant, gainEnsemble } from "../cerveau.js"; import { S, $, nb, pic, obj, objet, tete, vendeur, maj, rendre, besoins, quete, dire, aller } from "./demo.js"; import { dispo } from "./pages.js"; import { coffre, combien, replacer } from "./coffre.js"; import { aReserver, chantier, consommer, estArgent, libre, lu, promisA, trier } from "./tri.js"; import { mil } from "./ramasser.js";
 const RAID = .75, JERRICAN = "5d1b371186f774253763a656"; // heures entre deux passages
 const rb = n => (n < 0 ? "− " : "") + Math.abs(Math.round(n)).toLocaleString("fr-FR").replace(/\s/g, "\u00a0") + "\u00a0₽", signe = n => (n < 0 ? "− " : "+ ") + nb(Math.abs(n));
 export const temps = s => s >= 3600 ? `${Math.floor(s / 3600)} h${s % 3600 >= 60 ? " " + String(Math.round(s % 3600 / 60)).padStart(2, "0") : ""}` : `${Math.max(1, Math.round(s / 60))} min`;
@@ -29,7 +29,7 @@ const recette = (x, max) => `<span class="recette">${x.lignes.slice(0, max).map(
 const enCours = s => { const l = S.etat.lance[s], reste = (l?.fin ?? l) - Date.now(); return !l ? "" : reste > 0 ? `Encore ${temps(reste / 1000)}` : "C'est prêt"; };
 const fait = x => `<span class="fait-quoi">${obj(x.c.f[0])}${x.c.f[1] > 1 ? `<b>×${x.c.f[1]}</b>` : ""}</span>`;
 // Ce qu'il faut vraiment garder d'un objet : un objectif qui accepte deux modèles ne compte plus ce que l'autre couvre déjà dans ton coffre.
-const aGarder = id => besoins(id).tous.filter(b => b.quand < 2).map(b => ({ ...b, n: b.n - (b.o ? trier().filter(c => c.id !== id && c.b?.o === b.o).length : 0) })).filter(b => b.n > 0);
+const aGarder = id => aReserver(id).tous.filter(b => b.quand < 2);
 const utile = x => { let titre; const b = aGarder(x.c.f[0]).find(b => !b.fir); return b && !manque(x).endsWith(titre = b.q ? b.q.nom : `${b.s.n} niveau ${b.niv}`) ? `Sert pour ${titre}` : ""; };
 const rang = (x, vu, top) => `<li><button class="craft ${avisCraft(x)} ${x === vu ? "vu" : ""} ${x.possible ? "" : "ferme"}" data-a="craft" data-v="${x.c.id}" aria-pressed="${x === vu}">${fait(x)}<span class="q-nom"><b>${e(objet(x.c.f[0]).c)}</b><small>${[S.atelier ? "" : e(x.s.n), temps(x.c.t), e(x.pourquoi || manque(x)), utile(x) && `<em>${e(utile(x))}</em>`, x === top && S.atelier && "<em>Le meilleur ici</em>"].filter(Boolean).join(", ")}</small></span>${recette(x, 4)}<span class="gagne-craft">${signe(x.gain)}</span><strong>${note(x)}</strong></button></li>`;
 function fabriquer(p) {

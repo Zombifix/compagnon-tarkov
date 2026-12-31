@@ -6,7 +6,8 @@ fs.mkdirSync(LOCAL, { recursive: true });
 app.setPath("userData", path.join(LOCAL, "navigateur"));
 if (!app.requestSingleInstanceLock()) app.exit(0);
 else try {
-  await mettreAJour({ racine: RACINE, local: LOCAL, noter, depot: JSON.parse(fs.readFileSync(path.join(ICI, "package.json"), "utf8")).depot });
+  const { depot, date } = JSON.parse(fs.readFileSync(path.join(ICI, "package.json"), "utf8"));
+  await mettreAJour({ racine: RACINE, local: LOCAL, noter, depot, date });
   await import("./principal.mjs"); // après la mise à jour : tout se charge déjà neuf
 } catch (e) {
   noter("Démarrage impossible : " + e.stack);

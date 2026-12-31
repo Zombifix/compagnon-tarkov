@@ -2,14 +2,26 @@
 import { e, pl, ic } from "../outils.js";
 import * as C from "../cerveau.js";
 import { S, nb, pic, obj, objet, tete, vendeur, carte, quete, maj, rendre, besoins, dire } from "./demo.js";
-import { aTroquer, dispo, ferme, roubles, tenue } from "./pages.js"; import { enTrop } from "./conseil.js"; import { mil } from "./ramasser.js";
+import { aTroquer, dispo, ferme, reste, roubles, tenue } from "./pages.js"; import { enTrop } from "./conseil.js"; import { mil } from "./ramasser.js";
 import { contre, moyens } from "./avoir.js";
 import { calcul, ratio, temps } from "./fabriquer.js";
-import { coffre, combien, frais, morceau, relecture, retirer, vueDoute } from "./coffre.js"; import { couper } from "./captures.js"; import { JUNK, estCoffre, libreJunk, placesGagnees, verdict } from "./caisses.js";
+import { coffre, combien, frais, morceau, relecture, retirer, vueDoute } from "./coffre.js"; import { couper } from "./captures.js"; import { JUNK, estCoffre, libreJunk, placesGagnees, verdict } from "./caisses.js"; import { offrande } from "./cercle.js";
 
 // Ce qui est vraiment libre dans ton coffre : ni promis à une quête, ni à la planque, ni gardé pour plus tard. Sans capture lue, on s'en tient au compte.
-let dispos = null; export const lu = () => !coffre().ex && !!coffre().cases?.length, PROMIS = new Set(["quete", "planque", "tard", "doute"]);
+let dispos = null; export const lu = () => !coffre().ex && !!coffre().cases?.length, PROMIS = new Set(["quete", "planque", "tard", "doute", "cercle"]);
 export const libre = id => lu() ? (dispos || (trier(), tri.libres)).get(id) || 0 : combien(id);
+// Tous tes exemplaires sont-ils pris par une quête, la planque ou plus tard ?
+export const tousPromis = id => trier().filter(c => c.id === id).every(c => PROMIS.has(c.k) && c.k !== "cercle");
+// Ce qu'il te faut vraiment garder, dans la forme de besoins() : un objectif qui accepte deux modèles ne compte plus ce que l'autre couvre déjà dans ton coffre.
+export function aReserver(id) {
+  const b = besoins(id), tous = b.tous.map(x => ({ ...x, n: x.n - (x.o ? trier().filter(c => c.id !== id && c.b?.o === x.o).length : 0) })).filter(x => x.n > 0), a = k => tous.reduce((s, x) => s + (x.quand === k ? x.n : 0), 0);
+  return { ...b, tous, n: a(0), plusTard: a(1), tard: a(2) };
+}
+// Un échange se fait-il sans toucher à ce que tu gardes ? Ce qui est mis de côté pour cet échange-là compte. Sans capture lue, on s'en tient au compte.
+const pourTroc = (id, pour) => lu() ? trier().filter(c => c.id === id && (!PROMIS.has(c.k) || c.t?.pour === pour)).length : reste(id);
+export const trocLibre = (m, pour) => m.contre.every(([id, n]) => pourTroc(id, pour) >= n);
+// La phrase à dire quand un échange te prendrait un objet promis ailleurs.
+export const trocPromis = (m, pour) => { const x = m.contre.find(([id, n]) => pourTroc(id, pour) < n && combien(id) >= n && promisA(id)); return x ? `ton ${objet(x[0]).c} est gardé pour ${promisA(x[0])}` : ""; };
 export const promisA = id => trier().find(c => c.id === id && PROMIS.has(c.k) && c.dit)?.dit || "";
 // Ce que tu as pour un besoin précis : la part que le tri lui réserve, ou ce que tu as noté à la main si c'est plus.
 export const enMain = (id, n, pour) => Math.min(n, Math.max(S.etat.sac[id] || 0, lu() ? trier().filter(c => c.id === id && pour(c)).length : 0));
@@ -47,8 +59,8 @@ function pourJouer(id) {
   const o = objet(id);
   if (["armes", "munitions", "sacs", "autre"].includes(o.f)) return Infinity;
   if (o.f === "soins" || o.f === "nourriture") return o.t.includes("barter-item") || parCase(id) > 2e4 ? 0 : Infinity;
-  if (o.f === "pieces") return /magazine/i.test(o.n) ? 3 : 1;
-  if (o.f === "protection") return 2;
+  if (o.f === "pieces") return /magazine/i.test(o.n) ? 3 : S.E.viseurs.includes(id) && !moyens(id).some(m => m.ok) ? Infinity : 1; // un viseur que tes vendeurs n'ont pas : « surplus » en garde trois
+  if (o.f === "protection") return S.E.rangs[id] || S.E.plaques[id] ? Infinity : 2;
   if (o.f === "cles") { const k = C.bilanCles(S.jeu, S.etat, S.an).find(k => k.id === id); return k && !/vendre|Rien sans/.test(C.verdictCle({ ...k, aMoi: true }).mot) ? 1 : 0; }
   return 0;
 }
@@ -65,6 +77,8 @@ function reserver(id, libres, l) {
     if (b.fir) for (const c of libres) if (c.fir === false) c.rate ||= titre(b); // il en faudrait un trouvé en raid
   }
 }
+// Les pièces que Gunsmith te demandera. Les armes n'y sont pas : elles servent en attendant.
+const armurier = id => S.X.mecano.filter(m => m.pieces.some(p => p.id === id)).map(m => ({ q: quete(m.q), n: 1, fir: 0, o: m.q + id })).filter(b => b.q && S.an.statut[b.q.id] !== "faite" && (b.q.camp === "Any" || b.q.camp === S.etat.camp)).map(b => ({ ...b, quand: S.an.statut[b.q.id] === "ouverte" ? 0 : b.q.niveau <= S.etat.niveau + 10 ? 1 : 2 }));
 // Les améliorations de planque possibles maintenant, de la plus proche à la plus loin. Un objet promis à l'une ne compte plus pour la suivante.
 export function chantiers(libres) {
   const argent = { ...S.etat.argent }, a = (id, fir) => ARGENT[id] ? argent[ARGENT[id]] || 0 : (libres.get(id) || []).filter(c => !fir || c.fir !== false).length;
@@ -79,7 +93,9 @@ export function chantiers(libres) {
 // Garder pour un échange ou une fabrication, seulement si ça vaut la case : assez de gain, une pièce de ta tenue, ou une caisse de rangement.
 const VAUT = 1e4, vautLeTroc = t => t.utile || (t.tout ? t.gain >= VAUT : t.gain > 0 && objet(t.pour).t.includes("common-container"));
 function finirDeRanger(id, libres) {
-  const bons = libres.length ? echanges(id).filter(t => t.ok && vautLeTroc(t) && avisTroc(t)[0] === "bon") : [], t = bons.find(t => t.tout) || bons[0];
+  for (const c of prendre(libres, S.etat.cercle.mets?.filter(x => x === id).length || 0)) Object.assign(c, { k: "cercle", dit: "le cercle des cultistes" });
+  if (S.etat.gardes?.[id]) for (const c of prendre(libres, Infinity)) Object.assign(c, { k: "joue", dit: "", fixe: true, mot: "Tu as choisi de le garder" });
+  const bons = libres.length ? echanges(id).filter(t => t.ok && vautLeTroc(t) && (t.utile || avisTroc(t)[0] === "bon")) : [], t = bons.find(t => t.tout) || bons[0];
   if (t) for (const c of prendre(libres, t.donne * (t.utile || !t.tout ? 1 : t.max || 1))) Object.assign(c, t.tout ? { k: "troc", dit: objet(t.pour).c, t } : { k: "tard", dit: `Troc contre ${objet(t.pour).c}`, t });
   const f = libres.length && fabrications(id).find(x => x.possible && x.tout && x.gain >= VAUT);
   if (f) { const n = f.c.o.find(o => o[0] === id)[1]; for (const c of prendre(libres, Math.floor(libres.length / n) * n)) Object.assign(c, { k: "craft", dit: objet(f.c.f[0]).c, f }); }
@@ -98,8 +114,8 @@ export function trier() {
   const c = coffre(); if (tri?.an === S.an && tri.c === c && tri.cases === c.cases) return tri.l;
   const l = (c.cases || []).map(x => ({ ...x })), par = new Map(); servis = {};
   for (const x of l) if (x.doute) Object.assign(x, { k: "doute", dit: "" }); else if (ARGENT[x.id]) Object.assign(x, { k: "joue", dit: "" }); else if (HISTOIRE[x.id]) Object.assign(x, { k: "tard", dit: HISTOIRE[x.id] }); else if (x.quete) Object.assign(x, { k: "quete", dit: "Coche jaune : le jeu la réserve à une quête" }); else par.set(x.id, [...par.get(x.id) || [], x]);
-  for (const [id, libres] of par) reserver(id, libres, besoins(id).tous.filter(b => b.q && !b.quand).sort((a, b) => !!b.fir - !!a.fir));
-  const planque = chantiers(par); for (const [id, libres] of par) reserver(id, libres, besoins(id).tous.filter(b => b.quand && compte(id, b)).sort((a, b) => a.quand - b.quand || !!b.fir - !!a.fir));
+  for (const [id, libres] of par) reserver(id, libres, [...besoins(id).tous, ...armurier(id)].filter(b => b.q && !b.quand).sort((a, b) => !!b.fir - !!a.fir));
+  const planque = chantiers(par); for (const [id, libres] of par) reserver(id, libres, [...besoins(id).tous, ...armurier(id)].filter(b => b.quand && compte(id, b)).sort((a, b) => a.quand - b.quand || !!b.fir - !!a.fir));
   dispos = new Map([...par].map(([id, libres]) => [id, libres.length])); // figé avant les échanges et les fabrications : ils ne se servent que là-dedans
   for (const [id, libres] of par) finirDeRanger(id, libres); finirEnVente(par); for (const { c, dit } of surplus(l)) Object.assign(c, { k: "vendre", dit: vendeur(objet(c.id).v), trop: dit }); dispos = null;
   const libres = new Map(); for (const c of l) if (!PROMIS.has(c.k)) libres.set(c.id, (libres.get(c.id) || 0) + 1);
@@ -136,16 +152,28 @@ const dans = (l, x) => l.indexOf(x), ligneC = (g, l, dit, droite, gros = "") => 
 const vieux = g => !!relecture() && !g.some(frais); // vu avant que ton coffre change
 // Pourquoi un objet part : jamais un conseil sans raison.
 const raisonVente = (g, l) => { const c = g[0], plusTard = besoins(c.id, true).tous.some(b => !compte(c.id, b)); return c.trop || (c.rate ? `Pas trouvé en raid, ne compte pas pour ${e(c.rate)}` : l.some(x => x.id === c.id && x.k !== "vendre") ? "En trop, tu en gardes assez" : objet(c.id).f === "cles" ? "Plus aucune quête derrière sa porte" : plusTard ? "Tu le rachèteras le jour où il servira" : "Ni quête, ni planque, ni bon échange"); };
-const GARDE = { quete: x => x.quete ? "Coche jaune du jeu, réservé à une quête" : `Pour ${x.dit}`, planque: x => `Pour ${x.dit}`, tard: x => x.t ? x.dit : `Plus tard, pour ${x.dit}`, troc: x => `À échanger contre ${x.dit}, chez ${vendeur(x.t.v)}`, craft: x => `À transformer en ${x.dit}`, joue: x => ARGENT[x.id] ? "Ton argent" : objet(x.id).t.includes("common-container") ? "Range le reste" : "Pour tes raids", doute: () => "Dis-moi lequel c'est" };
+const GARDE = { quete: x => x.quete ? "Coche jaune du jeu, réservé à une quête" : `Pour ${x.dit}`, planque: x => `Pour ${x.dit}`, tard: x => x.t ? x.dit : `Plus tard, pour ${x.dit}`, troc: x => `À échanger contre ${x.dit}, chez ${vendeur(x.t.v)}`, craft: x => `À transformer en ${x.dit}`, cercle: () => "Dans ton offrande", joue: x => x.mot || (ARGENT[x.id] ? "Ton argent" : objet(x.id).t.includes("common-container") ? "Range le reste" : "Pour tes raids"), doute: () => "Dis-moi lequel c'est" };
 // À quoi sert ce que tu gardes, que ce soit pour maintenant ou pour plus tard.
-const FAMILLES = { doute: "Pas sûr", quete: "Tes quêtes", planque: "Ta planque", troc: "Tes échanges", craft: "Tes fabrications", joue: "Tes raids" };
+const FAMILLES = { doute: "Pas sûr", quete: "Tes quêtes", planque: "Ta planque", cercle: "Le cercle des cultistes", troc: "Tes échanges", craft: "Tes fabrications", joue: "Tes raids" };
 const famille = c => c.k !== "tard" ? c.k : c.t ? "troc" : c.b?.s ? "planque" : "quete";
-// Ce que tu gardes pour jouer, noté par sorte : l'équipement au-delà de trois tenues peut partir.
+// Ce que tu gardes pour jouer, noté par sorte : trois casques, trois gilets, trois casques audio, trois viseurs pareils, six plaques. Un gilet se juge à son rang, sans ses plaques : elles passent de l'un à l'autre.
+const plaqueN = n => Object.keys(S.E.plaques)[n], accepte = (gilet, plaque) => S.E.gilets[gilet]?.[0].some(n => plaqueN(n) === plaque);
+// Les plaques livrées avec un gilet qui part : à sortir avant, si elles sont bonnes. Celles qu'il porte vraiment ne se voient pas sur la capture.
+function sortir(id, gardes) {
+  const l = (S.E.gilets[id]?.[1] || []).map(plaqueN), classe = Math.max(0, ...l.map(p => S.E.plaques[p][0])); if (classe < 5) return "";
+  const vers = gardes.find(g => l.some(p => S.E.plaques[p][0] === classe && accepte(g, p))); return `. Sors d'abord ses plaques, classe ${classe} d'origine${vers ? ` : elles vont dans ton ${objet(vers).c}` : ""}`;
+}
 function surplus(l) {
-  const mienne = tenue(), porte = new Set([mienne.arme, mienne.gilet, mienne.casque, mienne.audio, mienne.sac, mienne.porte].filter(Boolean).map(x => x.id)), joue = l.filter(c => c.k === "joue");
-  const note = (c, n) => (porte.has(c.id) ? 1e9 : 0) + n * 1e6 + objet(c.id).p, fiche = (c, sorte, n) => ({ c, sorte, note: note(c, n), rachat: rachetable(c.id), cases: c.w * c.h, dit: rachetable(c.id) ? "Tu peux le racheter" : "Tu en gardes 3 meilleurs, vérifie leur usure" });
-  const armeDe = id => S.D.armes.find(a => a.id === id || a.base === id), equip = joue.flatMap(c => { const a = armeDe(c.id), p = S.M.porter[c.id]; return a ? [fiche(c, "arme", Math.max(0, ...S.D.balles.filter(b => b.cal === a.cal && dispo(b.a)).map(b => b.pen)))] : ["gilet", "casque", "audio"].includes(p?.[0]) ? [fiche(c, p[0], p[1])] : []; });
-  const trop = enTrop(equip); if (!trop.length) return trop;
+  const mienne = tenue(), porte = new Set([mienne.arme, mienne.gilet, mienne.casque, mienne.audio, mienne.sac, mienne.porte].filter(Boolean).map(x => x.id)), joue = l.filter(c => c.k === "joue" && !c.fixe), rang = id => S.E.rangs[id];
+  const note = (c, n) => (porte.delete(c.id) ? 1e9 : 0) + n * 1e6 + objet(c.id).p, // un seul exemplaire est sur toi
+    fiche = (c, sorte, n, plus) => ({ c, sorte, note: note(c, n), rachat: rachetable(c.id), cases: c.w * c.h, dit: rachetable(c.id) ? "Tu peux le racheter" : "Tu en gardes 3 meilleurs, vérifie leur usure", ...plus });
+  const armeDe = id => S.D.armes.find(a => a.id === id || a.base === id), equip = joue.flatMap(c => { const a = armeDe(c.id), p = S.M.porter[c.id]; return a ? [fiche(c, "arme", Math.max(0, ...S.D.balles.filter(b => b.cal === a.cal && dispo(b.a)).map(b => b.pen)))] : rang(c.id) && p ? [fiche(c, p[0], 4 - "SABCD".indexOf(rang(c.id)), { dit: `Rang ${rang(c.id)}, tu en gardes déjà 3` })]
+    : S.E.plaques[c.id]?.[0] > 3 ? [fiche(c, S.E.plaques[c.id][1] ? "plaque de côté" : "plaque", S.E.plaques[c.id][0], { max: 6, dit: "Tu gardes déjà 6 plaques au moins aussi bonnes" })] : S.E.viseurs.includes(c.id) ? [fiche(c, "viseur " + objet(c.id).c, 0, { dit: "Tu en gardes 3 pareils" })] : []; });
+  const trop = [...enTrop(equip), ...joue.filter(c => S.E.plaques[c.id]?.[0] <= 3).map(c => ({ c, dit: `Classe ${S.E.plaques[c.id][0]}, trop faible pour une plaque` }))], part = new Set(trop.map(x => x.c));
+  const gilets = [...new Set([mienne.gilet?.id, ...equip.filter(x => x.sorte === "gilet" && !part.has(x.c)).sort((a, b) => b.note - a.note).map(x => x.c.id)].filter(Boolean))];
+  for (const x of trop) if (x.sorte === "gilet") x.dit += sortir(x.c.id, gilets);
+  for (const { c, sorte } of equip) if (!part.has(c) && sorte !== "arme") { const pl = S.E.plaques[c.id], g = pl && gilets.find(g => accepte(g, c.id)); c.mot = pl ? `Classe ${pl[0]}${g ? `, va dans ton ${objet(g).c}` : ", pour un prochain gilet"}` : rang(c.id) ? `Rang ${rang(c.id)}` : moyens(c.id).some(m => m.ok) ? "" : "Tes vendeurs ne l'ont pas encore"; }
+  if (!trop.some(x => x.sorte === "arme")) return trop;
   // Une balle qu'aucune des armes gardées ne tire occupe une case pour rien, sauf une très perforante : l'arme se rachète, pas elle.
   const sortis = new Set(trop.map(x => x.c)), calibres = new Set(l.filter(c => c.k !== "vendre" && !sortis.has(c)).map(c => armeDe(c.id)?.cal).concat(armeDe(mienne.arme?.id)?.cal).filter(Boolean));
   return [...trop, ...joue.flatMap(c => { const b = S.D.balles.find(b => b.id === c.id); return b && b.pen < 40 && !calibres.has(b.cal) ? [{ c, cases: c.w * c.h, dit: "Aucune arme que tu gardes ne la tire" }] : []; })];
@@ -154,7 +182,7 @@ function surplus(l) {
 export const reponses = (l = trier()) => ({ vends: l.filter(c => c.k === "vendre"), garde: l.filter(c => c.k !== "vendre"), loin: l.filter(c => c.b?.quand === 2 && c.k === "tard") });
 const jour = t => { const d = new Date(t), n = new Date(), j = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), k = Math.round((j(n) - j(d)) / 864e5); return `${k ? k === 1 ? "d'hier" : `du ${d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}` : "d'aujourd'hui"}, ${d.getHours()}\u00a0h\u00a0${String(d.getMinutes()).padStart(2, "0")}`; };
 // La date de ta capture, et un rappel si tu as joué depuis.
-export const depuis = () => { const t = coffre().t; return coffre().ex || !t ? "" : relecture() ? `<span class="perime">Relu à ${relecture()}</span>` : (S.etat.raids.at(-1)?.fin || 0) > t ? `<span class="perime">Colle ton coffre pour être à jour</span>` : `<span>Capture ${jour(t)}</span>`; };
+export const depuis = () => { const t = coffre().t; return coffre().ex || !t ? "" : relecture() ? `<span class="perime">Relu à ${relecture()}</span>` : (S.etat.raids.at(-1)?.fin || 0) > t ? `<span class="perime">Mets ton coffre à jour</span>` : `<span>Capture ${jour(t)}</span>`; };
 const retour = `<button class="lien retour" data-a="coffre-vue" data-v="">‹ Mon coffre</button>`, COURT = 5;
 const ouvert = r => S.gardeOuvert === undefined && !S.coffreVue ? cleV(chezQui(r.vends)[0]?.[0]) : S.gardeOuvert, cleV = v => v || "rien";
 function volet(k, on, tete, titre, dit, droite, lignes, pied = "") {
@@ -180,9 +208,14 @@ export function coups(l) {
 }
 const manqueC = x => x.plaques ? `Compte tes plaques : ${contre(x.m)}` : `${x.a} sur ${x.n}, il manque ${x.la.filter(y => y.a < y.n).map(y => `${y.n - y.a} ${objet(y.x).c}`).join(", ")}`;
 const onglets = (r, l) => `<div class="deux-tas" role="group" aria-label="Le tri de ton coffre">${[["", "vends", "À vendre", r.vends.length], ["change", "change", "À transformer", (k => k.pret.length + k.caisses.filter(x => x.v === "bon").length)(coups(l))], ["garde", "garde", "À garder", r.garde.length]].map(([v, k, t, n]) => `<button data-a="coffre-vue" data-v="${v}" data-tas="${k}" aria-pressed="${(S.coffreVue || "") === v}"><b>${n}</b>${t}</button>`).join("")}</div>`;
+// Ce que tu allais vendre peut nourrir le cercle : l'app dit ce que tu y laisses, jamais ce que tu gagnes, c'est un tirage.
+function auCercle() {
+  const o = offrande(); if (!o) return ""; const g = [...Map.groupBy(o.l, id => id)], but = S.etat.cercle.seuil >= 4e5 ? "tes quêtes et ta planque" : "un objet de valeur";
+  return `<button class="ligne-c" data-a="offrande-de-vente">${obj(g[0][0])}<span><b>Ou mets ${g.map(([id, x]) => `${x.length} ${e(objet(id).c)}`).join(", ")} au cercle</b><small>Assez pour viser ${but}, au lieu de ${arrondi(o.cout)} de vente</small></span>${ic("suivant")}</button>`;
+}
 const VUES = {
-  "": (r, l) => `${relecture() ? (s => `<h1>${somme(s) >= 1e4 ? `Vends déjà ${pl(s.length, "objet")}, touche ${arrondi(somme(s))}` : "Ton coffre a changé, relis-le"}</h1><p class="sous">${relecture()} relu. Montre ${morceau()} du coffre en jeu et rappuie sur SCAN.</p>`)(r.vends.filter(frais)) : `<h1>${r.vends.length ? `Vends ${pl(r.vends.length, "objet")}, touche ${arrondi(somme(r.vends))}` : "Rien à vendre, ton coffre est propre"}</h1>${r.vends.length ? `<p class="sous">${pl(place(r.vends), "case libérée", "cases libérées")}. Regarde le plan, c'est allumé.</p>` : ""}`}${onglets(r, l)}
-    ${chezQui(r.vends).map(([v, g]) => volet(cleV(v), ouvert(r) === cleV(v), v ? tete(v) : ic("condition"), v ? e(vendeur(v)) : "À jeter", `${pl(g.length, "objet")}, ${pl(place(g), "case")}`, v ? arrondi(somme(g)) : "", parPrix(g).sort((a, b) => vieux(a) - vieux(b)).map(y => ligneC(y, l, vieux(y) ? `<i class="pastille"></i>Pas encore relu, peut-être déjà vendu` : raisonVente(y, l), v ? arrondi(somme(y)) : "")), `<button class="grand" data-a="coffre-vendu" data-v="${v}|vends">${v ? "C'est vendu" : "C'est fait"}</button>`)).join("")}
+  "": (r, l) => `${relecture() ? (s => `<h1>${somme(s) >= 1e4 ? `Vends déjà ${pl(s.length, "objet")}, touche ${arrondi(somme(s))}` : "Ton coffre a changé, relis-le"}</h1><p class="sous">${relecture()} relu. Montre ${morceau()} du coffre en jeu et reprends une photo.</p>`)(r.vends.filter(frais)) : `<h1>${r.vends.length ? `Vends ${pl(r.vends.length, "objet")}, touche ${arrondi(somme(r.vends))}` : "Rien à vendre, ton coffre est propre"}</h1>${r.vends.length ? `<p class="sous">${pl(place(r.vends), "case libérée", "cases libérées")}. Regarde le plan, c'est allumé.</p>` : ""}`}${onglets(r, l)}
+    ${auCercle()}${chezQui(r.vends).map(([v, g]) => volet(cleV(v), ouvert(r) === cleV(v), v ? tete(v) : ic("condition"), v ? e(vendeur(v)) : "À jeter", `${pl(g.length, "objet")}, ${pl(place(g), "case")}`, v ? arrondi(somme(g)) : "", parPrix(g).sort((a, b) => vieux(a) - vieux(b)).map(y => ligneC(y, l, vieux(y) ? `<i class="pastille"></i>Pas encore relu, peut-être déjà vendu` : raisonVente(y, l), v ? arrondi(somme(y)) : "")), `<button class="grand" data-a="coffre-vendu" data-v="${v}|vends">${v ? "C'est vendu" : "C'est fait"}</button>`)).join("")}
     ${r.loin.length ? `<button class="ligne-s encore" data-a="coffre-vue" data-v="loin"><span><b>Encore trop plein ?</b><small>${pl(r.loin.length, "objet")} pour dans plus de 10 niveaux</small></span><strong>${pl(place(r.loin), "case")}</strong>${ic("suivant")}</button>` : ""}`,
   garde: (r, l) => `<h1>Garde ${pl(r.garde.length, "objet")}</h1><p class="sous">Ouvre une ligne : chaque objet dit pour quoi.</p>${onglets(r, l)}
     ${Object.keys(FAMILLES).map(k => [k, r.garde.filter(c => famille(c) === k)]).filter(x => x[1].length).map(([k, x]) => { const tard = x.filter(c => c.k === "tard").length, la = x.length - tard; return volet(k, S.gardeOuvert === k, "", FAMILLES[k], { joue: "Armes, munitions, soins, caisses", craft: "Tu gagnes à les transformer", doute: "Touche pour me dire lequel c'est" }[k] || [la && `${la} pour maintenant`, tard && `${tard} pour plus tard`].filter(Boolean).join(", "), x.length, parPrix(x).sort((a, b) => (a[0].k === "tard") - (b[0].k === "tard")).map(g => ligneC(g, l, e(GARDE[g[0].k](g[0])), objet(g[0].id).p ? arrondi(somme(g)) : ""))); }).join("")}`,
@@ -223,23 +256,24 @@ function plan(l, dits) {
   const n = {}, noms = coffre().noms || {}; for (const p of [...pages].sort((a, b) => a.p - b.p || a.haut - b.haut)) { const k = n[p.sorte] = (n[p.sorte] || 0) + 1; p.cle = p.sorte === "Coffre" ? `c${k}` : String(p.p); const T = coffre().titres || {}, base = q => q.sorte === "Coffre" ? "Coffre" : T[q.p] || q.sorte, f = pages.filter(q => base(q) === base(p)).sort((a, b) => a.p - b.p || a.haut - b.haut), i = f.indexOf(p); p.nom = noms[p.cle] || (f.length < 2 ? base(p) : p.sorte === "Coffre" && f.length < 4 ? `Coffre, ${["haut", ...f.length > 2 ? ["milieu"] : [], "bas"][i]}` : `${base(p)} ${i + 1}`); p.relu = p.l.every(frais); }
   const r = parseFloat(getComputedStyle(document.documentElement).fontSize), large = innerWidth > 1100, { z, rangs } = etaler(pages.sort((a, b) => (b.sorte === "Coffre") - (a.sorte === "Coffre") || (a.sorte === "Coffre" ? a.p - b.p || a.haut - b.haut : b.w * b.h - a.w * a.h)), large ? innerWidth / r - 79 - 8 : innerWidth / r - 9, innerHeight / r - 9 - 13), vu = l[S.caseCoffre];
   const case1 = (c, haut) => { const o = objet(c.id), t = c.w === o.h && c.h === o.l && o.l !== o.h, i = dans(l, c); return `<button tabindex="-1" data-a="case-coffre" data-v="${i}" class="${c === vu ? "la" : dits.get(c) || ""}" style="left:${c.col * z}rem;top:${(c.rang - haut) * z}rem;width:${c.w * z}rem;height:${c.h * z}rem" title="${c.doute ? "À confirmer" : e(o.n)}">${t ? `<span style="width:${c.h * z}rem;height:${c.w * z}rem">${obj(c.id)}</span>` : obj(c.id)}</button>`; };
-  return `<header><h2>Ton coffre</h2>${depuis()}<span class="relu-legende"><i class="pastille ok"></i>Relu<i class="pastille"></i>À relire</span><button class="doux" data-a="coller" ${S.lecture?.cours ? "disabled" : ""}>${S.lecture?.cours ? "Je lis ta capture" : "Coller une capture"}</button></header>${S.lecture?.erreur ? `<p class="alerte">${e(S.lecture.erreur)}</p>` : ""}
+  return `<header><h2>Ton coffre</h2>${depuis()}<span class="relu-legende"><i class="pastille ok"></i>Relu<i class="pastille"></i>À relire</span><button class="doux" data-a="mettre-a-jour" ${S.lecture?.cours ? "disabled" : ""}>${S.lecture?.cours ? "Je lis ta photo" : "Mettre à jour"}</button></header>
     ${rangs.map(r => `<div class="etage-c">${r.pages.map(p => `<figure><figcaption>${S.renomme === p.cle ? `<input data-nom="${p.cle}" value="${e(p.nom)}" maxlength="24" aria-label="Le nom de cette caisse">${p.sorte === "Coffre" ? "" : `<button data-a="retirer-caisse" data-v="${p.p}">Retirer</button>`}` : `<button data-a="nommer" data-v="${p.cle}" title="${p.relu ? "Relu" : "À relire"}. Touche pour changer le nom"><i class="pastille ${p.relu ? "ok" : ""}"></i>${e(p.nom)}</button>`}</figcaption><div class="grille-c" style="width:${p.w * z}rem;height:${p.h * z}rem;--z:${z}rem">${p.l.map(c => case1(c, p.haut)).join("")}</div></figure>`).join("")}</div>`).join("")}
-    <footer><button class="lien" data-a="choisir-image">Choisir une image</button><button class="lien" data-a="coffre-vide">Tout effacer</button><input type="file" id="image-coffre" accept="image/*" multiple hidden></footer>`;
+    <footer><button class="lien" data-a="choisir-image">Choisir une image</button><button class="lien" data-a="coffre-vide">Tout effacer</button></footer>`;
 }
 function fiche(c, l) {
   if (c.doute) return `<button class="lien retour" data-a="case-coffre" data-v="">‹ Mon coffre</button><h1>C'est lequel ?</h1>${vueDoute(c.doute) ? `<img class="ta-capture" src="${vueDoute(c.doute)}" alt="Ta capture">` : ""}<ul class="lequel">${c.doute.split(",").map(id => `<li><button data-a="doute-case" data-v="${c.doute}|${id}">${obj(id)}<b>${e(objet(id).n)}</b></button></li>`).join("")}</ul><button class="doux" data-a="doute-case" data-v="${c.doute}|">Aucun des trois</button>`;
   const memes = l.filter(x => x.id === c.id && !x.doute), o = objet(c.id), g = groupes(memes), fir = memes.filter(x => x.fir).length;
-  const phrase = x => x.quete ? "la coche jaune du jeu le réserve à une quête en cours" : { quete: `pour ${x.dit}`, planque: `pour ${x.dit}`, tard: `pour ${x.dit}${x.b?.quand === 2 ? ", bien plus tard" : ""}`, troc: `contre ${x.dit}, chez ${vendeur(x.t?.v)}`, craft: `en ${x.dit}`, joue: "pour tes raids", vendre: x.dit ? `à ${x.dit}` : "" }[x.k];
+  const phrase = x => x.quete ? "la coche jaune du jeu le réserve à une quête en cours" : { quete: `pour ${x.dit}`, planque: `pour ${x.dit}`, tard: `pour ${x.dit}${x.b?.quand === 2 ? ", bien plus tard" : ""}`, troc: `contre ${x.dit}, chez ${vendeur(x.t?.v)}`, craft: `en ${x.dit}`, joue: "pour tes raids", cercle: "pour le cercle des cultistes", vendre: x.dit ? `à ${x.dit}` : "" }[x.k];
   const verbe = x => ({ troc: "Troque", craft: "Transforme", vendre: x.dit ? "Vends" : "Jette" })[x.k] || "Garde", loin = g.some(x => x[0].k === "vendre") && besoins(c.id, true).tous.find(b => !compte(c.id, b));
   return `<button class="lien retour" data-a="case-coffre" data-v="">‹ Mon coffre</button><div class="tete-objet">${obj(c.id)}<div><h1>${e(o.n)}</h1><p class="lis">${memes.length > 1 ? `Tu en as ${memes.length}, dont ${fir} trouvé${fir > 1 ? "s" : ""} en raid` : `Tu en as un, ${fir ? "" : "pas "}trouvé en raid`}</p></div></div>
     <ul class="reponses">${g.map(x => `<li class="k-${x[0].k}"><b>${verbe(x[0])}${memes.length > 1 ? " " + x.length : "-le"}</b> ${e(phrase(x[0]))}${x[0].k === "vendre" ? `${somme(x) ? `<strong>${roubles(somme(x))}</strong>` : ""}<small>${raisonVente(x, l)}</small>` : ""}</li>`).join("")}</ul>
+    ${S.etat.gardes?.[c.id] ? `<button class="doux" data-a="garder-objet" data-v="${c.id}">Ne plus le garder</button>` : g.some(x => x[0].k === "vendre") ? `<button class="doux" data-a="garder-objet" data-v="${c.id}">Je le garde quand même</button>` : ""}
     ${loin ? `<p class="lis">${e(titre(loin))} en demandera, mais tu pourras le racheter chez ${e(vendeur(o.achats.find(a => !ferme(a)).v))}.</p>` : ""}
     ${c.rate ? `<p class="alerte">${ic("condition")}Celui-ci n'est pas trouvé en raid : il ne compte pas pour ${e(c.rate)}.</p>` : ""}${usages(c.id) || HISTOIRE[c.id] && " " || `<p class="lis">Aucune quête, aucune station, aucun troc et aucune fabrication ne le demande.</p>`}`;
 }
 const EXEMPLE = [["5751a25924597722c463c472", 0, 0], ["5c12620d86f7743f8b198b72", 1, 0], ["59faf7ca86f7740dbe19f6c2", 3, 0], ["5734758f24597738025ee253", 0, 1], ["59faff1d86f7746c51718c9c", 2, 1], ["5c94bbff86f7747ee735c08f", 4, 1], ["5d1b376e86f774252519444e", 5, 0]];
 // Pas encore de coffre : un seul geste, et à quoi ressemble la bonne capture.
-export const vide = quoi => { const L = S.lecture || {}; return `<section class="coffre-vide"><div><h1>Colle ton coffre</h1><p>${quoi}</p><ol><li>En jeu, ouvre ton coffre ou une caisse</li><li><kbd>Win</kbd> <kbd>Maj</kbd> <kbd>S</kbd>, puis entoure-le</li><li>Reviens ici et fais <kbd>Ctrl</kbd> <kbd>V</kbd></li></ol>${L.erreur ? `<p class="alerte">${e(L.erreur)}</p>` : ""}<div class="gestes"><button class="grand" data-a="coller" ${L.cours ? "disabled" : ""}>${L.cours ? "Je lis ta capture" : "Coller ma capture"}</button><button class="doux" data-a="choisir-image">Choisir une image</button><input type="file" id="image-coffre" accept="image/*" multiple hidden></div></div><figure class="modele-c" aria-label="Exemple : la grille du coffre, entourée"><div>${EXEMPLE.map(([id, x, y]) => `<i style="left:${x * 9}rem;top:${y * 9}rem">${S.C.objets[id] ? obj(id) : ""}</i>`).join("")}</div><figcaption>Entoure toute la grille, comme ça</figcaption></figure></section>`; };
+export const vide = quoi => { const L = S.lecture || {}; return `<section class="coffre-vide"><div><h1>Montre-moi ton coffre</h1><p>${quoi}</p><ol><li>En jeu, ouvre ton coffre ou une caisse</li><li>Appuie sur <kbd>Impr. écran</kbd></li><li>Reviens ici et touche « Mettre à jour »</li></ol><div class="gestes"><button class="grand" data-a="mettre-a-jour" ${L.cours ? "disabled" : ""}>${L.cours ? "Je lis ta photo" : "Mettre à jour"}</button><button class="doux" data-a="choisir-image">Choisir une image</button></div></div><figure class="modele-c" aria-label="Exemple : la grille du coffre, entourée"><div>${EXEMPLE.map(([id, x, y]) => `<i style="left:${x * 9}rem;top:${y * 9}rem">${S.C.objets[id] ? obj(id) : ""}</i>`).join("")}</div><figcaption>Toute la grille doit se voir, comme ça</figcaption></figure></section>`; };
 export function ecran(p, neuf) {
   const c = coffre(), l = c.ex ? [] : trier(); p.classList.toggle("sans-coffre", !l.length); if (neuf) { S.caseCoffre = null; S.coffreVue = ""; S.gardeOuvert = S.coffreTout = undefined; }
   if (!l.length) return void (p.innerHTML = vide("Je te dis quoi vendre, quoi garder, et pourquoi."));
@@ -256,6 +290,7 @@ export const actions = {
   nommer: v => { S.renomme = v; rendre(); document.querySelector("[data-nom]")?.select(); },
   "case-coffre": v => { S.caseCoffre = v === "" || S.caseCoffre === +v ? null : +v; rendre(); },
   "coffre-vue": v => { S.coffreVue = v; S.caseCoffre = null; S.gardeOuvert = S.coffreTout = undefined; rendre(); },
+  "garder-objet": id => { const g = S.etat.gardes ||= {}; if (g[id]) delete g[id]; else g[id] = true; maj(); rendre(); },
   "coffre-tout": v => { S.coffreTout = v; rendre(); },
   "garde-ouvert": (v, b, ev) => { ev?.preventDefault(); S.gardeOuvert = v || null; S.coffreTout = undefined; rendre(); },
   construit: v => { // les objets partent du coffre, l'argent aussi, la station monte

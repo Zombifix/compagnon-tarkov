@@ -120,8 +120,8 @@ export function duRaid(l, lignes, sous) {
   const s = vaut.slice(0, Math.max(sous, lignes - manque.length)), objectifs = manque.slice(0, lignes - s.length);
   return { objectifs, sous: s, toujours: l.filter(x => rare(x) || x.prix >= 3e4 && !s.includes(x) && !objectifs.includes(x)).sort((a, b) => b.prix - a.prix) };
 }
-// L'équipement en trop : au-delà de trois tenues complètes. On garde le meilleur de chaque sorte, et on libère d'abord ce qui se rachète et prend de la place.
+// L'équipement en trop : trois de chaque sorte (« max » quand il en faut plus), les meilleurs. Les armes ne partent qu'au-delà de trois tenues complètes. On libère d'abord ce qui se rachète et prend de la place.
 export function enTrop(l, tenues = 3) {
-  const par = Map.groupBy(l, x => x.sorte); if (["arme", "gilet", "casque"].some(s => (par.get(s)?.length || 0) < tenues)) return [];
-  return [...par.values()].flatMap(g => g.sort((a, b) => b.note - a.note).slice(tenues)).sort((a, b) => b.rachat - a.rachat || b.cases - a.cases);
+  const par = Map.groupBy(l, x => x.sorte), complet = ["arme", "gilet", "casque"].every(s => par.get(s)?.length >= tenues);
+  return [...par].flatMap(([s, g]) => s === "arme" && !complet ? [] : g.sort((a, b) => b.note - a.note).slice(g[0].max || tenues)).sort((a, b) => b.rachat - a.rachat || b.cases - a.cases);
 }

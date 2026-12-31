@@ -17,9 +17,10 @@ async function prendre(url, accept, delai) {
 }
 
 // Met de côté tout ce qui a changé. « pret.json » n'est écrit qu'à la fin : une version à moitié reçue n'est jamais posée.
-async function telecharger({ racine, attente, depot, api, brut }) {
-  const commit = `${await prendre(`${api}/repos/${depot}/commits/main`, "application/vnd.github.sha", 4e3)}`.trim();
+async function telecharger({ racine, attente, depot, date, api, brut }) {
+  const { sha: commit, commit: c } = JSON.parse(await prendre(`${api}/repos/${depot}/commits/main`, "application/vnd.github+json", 4e3));
   if (!/^[0-9a-f]{40}$/.test(commit)) throw new Error("numéro de version illisible");
+  if (Date.parse(c.committer.date) < Date.parse(date)) return 0; // un zip plus récent que le dépôt ne revient pas en arrière
   const arbre = JSON.parse(await prendre(`${api}/repos/${depot}/git/trees/${commit}?recursive=1`, "application/vnd.github+json", 15e3));
   if (arbre.truncated || !Array.isArray(arbre.tree)) throw new Error("liste des fichiers incomplète");
   const voulus = arbre.tree.filter(t => t.type === "blob" && /^100/.test(t.mode) && permis(t.path));
@@ -52,9 +53,9 @@ async function poser({ racine, attente, noter }) {
 }
 
 // Ne lève jamais d'erreur : sans réseau ou en cas de panne, l'app démarre comme elle est. Au-delà de `patience`, le reste arrive en fond, pour le lancement suivant.
-export async function mettreAJour({ racine, local, depot, noter, patience = 8e3, api = "https://api.github.com", brut = "https://raw.githubusercontent.com" }) {
+export async function mettreAJour({ racine, local, depot, date, noter, patience = 8e3, api = "https://api.github.com", brut = "https://raw.githubusercontent.com" }) {
   if (!depot || fs.existsSync(path.join(racine, ".git"))) return "coupée"; // le dossier de travail de Zombifix ne s'écrase jamais
-  const o = { racine, attente: path.join(local, "maj"), depot, api, brut, noter }, rate = e => { noter("Mise à jour remise au prochain lancement : " + (e.cause?.code || e.message)); return "panne"; };
+  const o = { racine, attente: path.join(local, "maj"), depot, date, api, brut, noter }, rate = e => { noter("Mise à jour remise au prochain lancement : " + (e.cause?.code || e.message)); return "panne"; };
   try {
     await poser(o).catch(rate);
     let minuteur; const tard = new Promise(r => { minuteur = setTimeout(r, patience, "en fond"); });

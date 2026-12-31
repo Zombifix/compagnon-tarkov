@@ -1,0 +1,21 @@
+/* Les serveurs, « Ta soirée » : une phrase qui décide, cinq bandes qui l'expliquent. */
+#page.s-serveurs{inset:9rem 0 0;overflow:hidden;background:#11130f}
+.sv{display:flex;flex-direction:column;height:100%;padding:8.6rem 4.8rem 2.4rem;color:var(--os)}#page .sv :is(ul,ol){margin:0;padding:0;list-style:none}.sv :is(i,em){font-style:normal}
+#page .sv h1{margin:0;font-size:5rem;line-height:1.02;letter-spacing:-.02em;font-weight:700;color:var(--os);text-wrap:balance}#page .sv header p{margin:1.4rem 0 0;font-size:2.2rem;line-height:1.25;color:var(--doux)}.sv header p b{color:var(--os)}
+.sv-soiree{flex:1;min-height:0;display:grid;grid-template-columns:40rem minmax(0,1fr);gap:2rem;padding:6rem 0 5rem}
+.sv-noms{display:grid;grid-template-rows:repeat(5,1fr)}.sv-noms li{display:flex;flex-direction:column;justify-content:center;border-top:1px solid var(--trait);white-space:nowrap}
+.sv-noms b{font-size:2.6rem;line-height:1.1;transition:color .2s}.sv-noms .la b{color:var(--jaune)}.sv-noms span{margin-top:.6rem;font-size:1.9rem;line-height:1.2;color:var(--doux);font-variant-numeric:tabular-nums}.sv-noms strong{font-size:2.1rem;font-weight:400;color:var(--os)}
+.sv-temps{position:relative;min-height:0}.sv-temps>svg{position:absolute;inset:0;width:100%;height:100%}
+.sv-ruban{fill:#6d6c55;opacity:.8;transition:d .28s cubic-bezier(.2,.8,.2,1),fill .2s,opacity .2s}.sv-ruban.la{fill:#8b7f5c;opacity:1}
+.sv-trajet{fill:none;stroke:var(--jaune);stroke-width:.3rem;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.sv-dates b{position:absolute;z-index:1;pointer-events:none;translate:1.6rem -50%;padding:.3rem .8rem;background:#11130f;color:var(--jaune);font-size:1.9rem;white-space:nowrap}.sv-dates .sous{translate:-50% -50%;padding:0 .8rem}
+.sv-depuis{position:absolute;inset:0 auto 0 0;width:0;border-left:1px solid #cec5a470}
+.sv-repere{position:absolute;inset:0;pointer-events:none;will-change:translate}.sv-repere i{position:absolute;inset:0 auto 0 -.15rem;width:.3rem;background:var(--os)}.sv-repere b{position:absolute;left:50%;bottom:100%;translate:-50% 0;min-width:9.6rem;padding:.4rem 1.2rem;background:var(--os);color:#171711;font-size:1.9rem;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sv-repere svg{position:absolute;left:50%;bottom:0;translate:-50% 50%;width:4.4rem;height:2.8rem;padding:.4rem .5rem;background:var(--os);fill:none;stroke:#171711;stroke-width:2.6;transition:background .15s}
+.sv-axe li{position:absolute;top:calc(100% + 1.8rem);translate:-50% 0;font-size:1.8rem;color:var(--doux);white-space:nowrap}.sv-axe li:first-child{translate:0 0}.sv-axe li:last-child{translate:-100% 0}
+.sv-temps input{position:absolute;inset:0 0 -1.4rem;width:100%;height:calc(100% + 1.4rem);margin:0;opacity:0;cursor:ew-resize}.sv-temps:has(input:focus-visible){outline:.3rem solid var(--jaune);outline-offset:.6rem}
+.sv footer{display:flex;align-items:center;justify-content:space-between;gap:6rem;min-height:9rem;padding-top:1.8rem;border-top:1px solid var(--trait)}#page .sv footer p{margin:0;font-size:1.9rem;line-height:1.45;color:var(--doux)}
+#page .sv footer button{flex:none;height:4.8rem;padding:0 2rem;border:var(--bord);border-radius:0;background:none;color:var(--os);font-size:1.9rem;transition:border-color .15s}#page .sv footer [hidden]{display:none}
+#page .sv button:focus-visible{outline:.3rem solid var(--jaune);outline-offset:.2rem}
+@media(hover:hover) and (pointer:fine){#page .sv footer button:hover{border-color:var(--jaune)}.sv-temps:hover .sv-repere svg{background:var(--jaune)}}
+@media(prefers-reduced-motion:reduce){.sv *{transition:none!important}}

@@ -8,12 +8,13 @@
   "depot": "Zombifix/compagnon-tarkov",
   "scripts": {
     "start": "electron .",
-    "test": "node test.mjs"
+    "test": "node test.mjs && node test-affluence.mjs"
   },
   "devDependencies": {
     "electron": "^45.8.2"
   },
   "allowScripts": {
     "electron@45.8.2": true
-  }
+  },
+  "date": "2026-12-31T14:29:27Z"
 }

@@ -11,7 +11,7 @@ body{font-family:var(--titre);font-size:1.9rem}
 #haut{inset:0 0 auto;height:9rem;padding:0 4.8rem;background:#0e0f0df5;border-bottom:var(--bord)}
 #haut .droite{justify-content:flex-end;gap:2rem}
 #haut .gauche{min-width:0}
-#haut nav,#haut .cherche,#pages.onglets,#pages.rail,.verre,#page:not(.plein)>*,.feuille,
+#haut nav,#haut .cherche,#pages.onglets,#pages.rail,.verre,.feuille,
 #page :is(.verre,.plie,.pan,.grand,.doux,.tuile2,.ligne,.vue,.tenues button,.mannequin li,.grande-recherche,.seg,.seg button,.tete,.raid-fini,.liste-raid,.pied button,.outils-carte button),
 #dessus :is(button,.tete,.trouvailles),#haut button,#pages button{border-radius:0}
 #haut nav{padding:0;gap:1.4rem;background:none;box-shadow:none;backdrop-filter:none}
@@ -29,7 +29,7 @@ body{font-family:var(--titre);font-size:1.9rem}
 #pages.onglets button,#pages.rail button{font-size:1.85rem;height:4.6rem;border-bottom:.25rem solid transparent;padding:0 2rem;font-weight:600}
 #pages.rail button{height:auto;padding:1.1rem .5rem}
 #pages.rail{background:var(--panneau)}
-.verre,#page:not(.plein)>*,.feuille{background:linear-gradient(120deg,#22241ff7,#141610fa);box-shadow:inset 0 0 0 1px var(--trait)}
+.verre,.feuille{background:linear-gradient(120deg,#22241ff7,#141610fa);box-shadow:inset 0 0 0 1px var(--trait)}
 .grand:not(.vert),.action-raid{background:var(--or);color:#171711;box-shadow:inset 0 0 0 1px #ffedc1;font-weight:bold}
 .doux,.comparer,.partiel button{border:var(--bord);background:#26291f}
 #page h3,.feuille h3{color:var(--jaune);text-transform:uppercase;letter-spacing:.08rem}
@@ -111,7 +111,7 @@ body{font-family:var(--titre);font-size:1.9rem}
 #dessus :is(.a-y-faire li,.photos,.colle),#mot.verre{border-radius:0}
 #pages.onglets [aria-current],#pages.rail:not(#x) [aria-current]{background:#342e20;color:var(--jaune);border-bottom:2px solid currentColor}
 .piege{color:var(--jaune);max-width:57rem;margin:.9rem 0;font-size:2rem}
-#mot.verre{bottom:25rem;pointer-events:none}
+#mot.verre{bottom:25rem;pointer-events:none}body[data-vue=coffre] #mot.verre{bottom:2.4rem}
 #mot button{pointer-events:auto}
 #page .etape-a button>span>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #page .etape-a .action-raid{flex:none}

@@ -18,7 +18,7 @@
 .tete-objet{display:grid;grid-template-columns:11rem 1fr;gap:1.6rem;align-items:center}
 .tete-objet .obj{width:11rem;height:9rem;object-fit:contain}
 #page .tete-objet h1{font-size:2.6rem;line-height:1.12;margin:0 0 .4rem;text-wrap:balance}
-.reponses{margin:1.4rem 0 0;display:grid;gap:.4rem}
+.reponses{margin:1.4rem 0 0;display:grid;gap:.4rem}.reponses+.doux{margin:1.4rem 0}
 .reponses li{padding:1.1rem 1.4rem;background:color-mix(in srgb,var(--ton) 15%,#0000);font-size:2rem;line-height:1.25}
 .reponses b{color:var(--ton)}.reponses strong{float:right;margin-left:1.4rem}
 .alerte{display:flex;gap:1rem;align-items:center;margin:1.2rem 0 0;color:#ffb3a5;line-height:1.25}.alerte .ic{width:2.4rem;flex:none}
@@ -39,3 +39,4 @@
 .pastille{display:inline-block;flex:none;width:1rem;height:1rem;margin-right:.7rem;border-radius:50%;background:var(--jaune)}.pastille.ok{background:var(--vert)}
 .relu-legende{display:flex;align-items:center;font-size:1.65rem}.relu-legende .pastille.ok~.pastille{margin-left:1.6rem}
 #page .etage-c figcaption :is(button,input){display:flex;align-items:center;max-width:100%;font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;white-space:nowrap}#page .etage-c figcaption button:hover{color:var(--os);text-decoration:underline;text-underline-offset:.3rem}#page .etage-c figcaption:has(input){display:flex;gap:1rem;position:relative;z-index:2}#page .etage-c figcaption input{width:12rem;min-width:12rem;color:var(--os);box-shadow:0 1px var(--jaune);outline:0}
+@media(max-width:740px) and (orientation:portrait){#page .deux-tas button{flex-direction:column;align-items:center;gap:.2rem;height:8.4rem;line-height:1.1;font-size:1.8rem}.regl-cercle{flex-wrap:wrap}.calc-cercle>.regl-cercle{margin-top:2.4rem}}

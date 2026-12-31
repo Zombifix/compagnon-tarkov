@@ -1,50 +1,57 @@
-// À ramasser : ce qui vaut le détour sur ta carte. D'abord ce qu'il te manque, puis le petit, cher et fréquent. La même liste dans Butin et en raid.
-import { e, pl } from "../outils.js"; import * as C from "../cerveau.js";
-import { S, $, obj, objet, carte, besoins, rendre } from "./demo.js"; import { Carte } from "./carte.js"; import { releve } from "./points.js"; import { surCarte } from "./butin.js"; import { enMain } from "./tri.js"; import { duRaid } from "./conseil.js"; import * as Raid from "./raid.js"; import { connue, court } from "./quetes.js";
+// À ramasser : ce qui vaut le détour sur ta carte. D'abord ce qu'il te manque, puis le petit, cher et fréquent. La même liste dans Butin et en raid, les mêmes lieux et les mêmes chances que « Trouver un objet ».
+import { e, pl } from "../outils.js"; import * as C from "../cerveau.js"; import { S, $, obj, objet, carte, besoins, rendre } from "./demo.js"; import { Carte } from "./carte.js"; import { releve, typeContenant } from "./points.js"; import { surCarte } from "./butin.js"; import { enMain } from "./tri.js"; import { duRaid } from "./conseil.js"; import * as Raid from "./raid.js"; import { connue, court } from "./quetes.js";
+import { caissesDe, coins, enCaisse, lieuxPour, manque as ferme, pct, trouvables } from "./trouver.js";
 
-const LIGNES = 8, SOUS = 3, parCase = id => objet(id).p / (objet(id).l * objet(id).h), PROCHE = b => b.quand < 2;
+const LIGNES = 6, SOUS = 2, CHER = 15e3, parCase = id => objet(id).p / (objet(id).l * objet(id).h), somme = l => l.reduce((s, y) => s + y.n, 0);
 export const mil = n => Math.round(n / 1e3).toLocaleString("fr-FR").replace(/\s/g, "\u00a0") + "\u00a0000\u00a0₽";
-const nomDe = (c, i) => S.D.loot[c.id]?.[i]?.nom || "";
+// Ce que tu as sert d'abord à maintenant : ce qui manque se partage entre maintenant et plus tard.
+export function manques(id) {
+  const b = besoins(id).tous.filter(y => y.quand < 2), vite = b.filter(y => !y.quand), sans = (l, pour) => somme(l) - enMain(id, somme(l), y => y.b && pour(y.b)), v = sans(vite, y => !y.quand), t = sans(b, y => y.quand < 2) - v;
+  return [[vite, v, true], [b.filter(y => y.quand), t, false]].filter(x => x[1] > 0).map(([l, manque, vite]) => {
+    const pour = new Map(); let n = manque; for (const y of [...l].reverse()) { const k = Math.min(n, y.n), nom = y.q?.nom || `${y.s.n} niveau ${y.niv}`; if (k) pour.set(nom, (pour.get(nom) || 0) + k); n -= k; } // les premiers besoins sont servis d'abord
+    return { manque, vite, pour: [...pour].reverse() };
+  });
+}
 let memo = {};
 export function selection(c = carte()) {
   const n = releve(c.id).length; if (memo.an === S.an && memo.c === c && memo.n === n) return memo.r;
-  const la = surCarte(c.id), l = [];
-  for (const [id, x] of la) {
-    const o = objet(id); if (!S.C.objets[id] || o.f === "cles" || o.f === "armes") continue;
-    const b = besoins(id).tous.filter(PROCHE), veut = b.reduce((s, y) => s + y.n, 0), manque = veut - enMain(id, veut, y => y.b && PROCHE(y.b)), un = b.find(y => y.fir) || b[0];
-    l.push({ id, ...x, manque: Math.max(0, manque), pour: un && (un.q?.nom || `${un.s.n} niveau ${un.niv}`), vite: b.some(y => !y.quand), fir: b.some(y => y.fir), prix: parCase(id), carteAcces: /keycard|access card/i.test(o.n) });
+  const l = [];
+  for (const id of surCarte(c.id).keys()) { // les objets de valeur : un câble à 3 000 ₽ ne mérite pas le détour
+    if (!S.C.objets[id]) continue; const o = objet(id); if (o.f === "cles" || o.f === "armes") continue;
+    const [m, puis] = manques(id), prix = parCase(id), carteAcces = /keycard|access card/i.test(o.n); if (!m && prix < CHER && !carteAcces) continue;
+    const t = trouvables(c.id, id); if (!t.l.length && m) continue;
+    l.push({ id, n: t.n, chance: m && !enCaisse(id) ? t.fois * 1e-4 : t.fois, l: t.l, prix, carteAcces, manque: 0, ...m, puis }); // ce qui te manque : une chance mesurée passe devant un objet seulement posé
   }
-  const r = duRaid(l, LIGNES, SOUS); memo = { an: S.an, c, n, r }; return r;
-}
-const pointsDe = (c, id) => releve(c.id).filter(p => p.ids?.includes(id));
-// Le lieu où tes objets ont le plus de chances de tomber. À chance proche, celui où tes quêtes t'emmènent déjà.
-function meilleurLieu(c, l) {
-  const s = new Map(), passe = new Map(S.plan.arrets.filter(a => a.nom).map(a => [a.nom, a.quetes.length]));
-  for (const x of l) for (const p of pointsDe(c, x.id)) { const n = nomDe(c, p.lieu); if (n) s.set(n, (s.get(n) || 0) + (x.manque ? 2 : 1) / p.n / x.chance); }
-  const [nom] = [...s].map(([n, v]) => [n, v * (passe.has(n) ? 1.5 : 1)]).sort((a, b) => b[1] - a[1])[0] || []; return nom && { nom, quetes: passe.get(nom) || 0 };
+  const r = duRaid(l, LIGNES, SOUS); r.ou = lieuxPour(r.objectifs.length ? r.objectifs : r.sous)[0]; memo = { an: S.an, c, n, r }; return r;
 }
 const tous = r => [...r.objectifs, ...r.sous], vu = r => tous(r).find(x => x.id === S.ramasse);
 // Deux objets du jeu portent parfois le même nom court : on écrit alors le nom entier.
-const nomme = (x, l) => l.some(y => y !== x && objet(y.id).c === objet(x.id).c) ? objet(x.id).n : objet(x.id).c;
+const nomme = (x, l) => l.some(y => y.id !== x.id && objet(y.id).c === objet(x.id).c) ? objet(x.id).n : objet(x.id).c;
+const raison = (l, seul = "Pour ") => l.length === 1 ? seul + l[0][0] : `${l.slice(0, 2).map(([nom, n]) => `${n} pour ${nom}`).join(", ")}${l.length > 2 ? `, ${somme(l.slice(2).map(x => ({ n: x[1] })))} pour le reste` : ""}`;
+const passe = nom => S.plan.arrets.find(a => a.nom === nom)?.quetes.length || 0;
 export function liste() {
-  const c = carte(), r = selection(c), l = tous(r), ou = meilleurLieu(c, l), la = vu(r);
-  const la1 = new Map(l.map(x => [x.id, ou ? pointsDe(c, x.id).filter(p => nomDe(c, p.lieu) === ou.nom).length : 0]));
-  const ligne = x => { const ici = la1.get(x.id); return `<li><button class="ligne-r" data-a="ramasse" data-v="${x.id}" aria-pressed="${x === la}">${obj(x.id)}<span><b>${e(nomme(x, l))}</b><small>${x.manque ? `Il t'en manque ${x.manque}, ${e(x.pour)}` : `${mil(x.prix)} la case`}</small></span><span class="combien">${ou ? `<b class="${ici ? "" : "non"}">${ici ? `${ici} à ${e(ou.nom)}` : "Ailleurs"}</b><small>${ici === x.n ? "nulle part ailleurs" : ici ? `${x.n} en tout` : pl(x.n, "endroit")}</small>` : `<b>${pl(x.n, "endroit")}</b>`}</span></button></li>`; };
-  const bloc = (t, l) => l.length ? `<h2>${t}</h2><ul>${[...l].sort((a, b) => la1.get(b.id) - la1.get(a.id)).map(ligne).join("")}</ul>` : ""; // le titre dit où fouiller : ce qui y tombe le plus passe devant
-  return `<h1>${ou ? S.page === "raid" ? `Fouille ${e(ou.nom)}` : `Sur ${e(court(c))}, fouille ${e(ou.nom)}` : l.length ? `Sur ${e(c.nom)}, prends ça` : `Rien à chercher sur ${e(c.nom)}`}</h1><p class="sous">${!l.length ? "Ramasse seulement ce qui vaut plus de 8 000 ₽ la case." : ou?.quetes ? `Tu y passes déjà pour ${pl(ou.quetes, "quête")}.` : ou ? "C'est là que tes objets tombent le plus souvent." : ""}</p>
-    ${bloc("Pour tes objectifs", r.objectifs)}${bloc("Sous-cotés, petits et faciles à vendre", r.sous)}
-    <div class="toujours">${r.toujours.length ? `<p><b>Rares, à prendre toujours</b> ${r.toujours.slice(0, 6).map(x => e(objet(x.id).c)).join(", ")}</p>` : ""}${l.length ? `<p><b>Laisse</b> ce qui vaut moins de 8 000 ₽ la case.</p>` : ""}</div>`;
+  const c = carte(), r = selection(c), l = tous(r), { ou } = r, la = vu(r), but = r.objectifs.length ? "un objet de ta liste" : "un objet facile à vendre";
+  const ligne = x => { const m = x.l[0]; return `<li><button class="ligne-r" data-a="ramasse" data-v="${x.id}" aria-pressed="${x.id === la?.id}">${obj(x.id)}<span><b>${x.manque ? `${x.manque} ` : ""}${e(nomme(x, l))}</b><small>${x.manque ? e(raison(x.pour)) + (x.puis ? `<i>Plus tard ${x.puis.manque}${x.puis.pour.length > 1 ? " :" : ""} ${e(raison(x.puis.pour, "pour "))}</i>` : "") : `${mil(x.prix)} la case`}</small></span><span class="combien">${enCaisse(x.id) ? `<b>${pct(m.s)}</b><small>${e(m.nom)}</small>` : `<b class="non">Pas mesuré</b><small>${m.poses ? "Posé, " : ""}${e(m.nom)}</small>`}</span></button></li>`; };
+  const bloc = (t, l) => l.length ? `<h2>${t}</h2><ul>${[...l].sort((a, b) => (b.l[0].nom === ou?.nom) - (a.l[0].nom === ou?.nom)).map(ligne).join("")}</ul>` : ""; // ce qui tombe surtout dans le lieu du titre passe devant
+  const noms = ou ? ou.objets.filter(x => !ou.s || enCaisse(x.id)).slice(0, 2).map(x => e(nomme(x, l))).join(" ou ") : "", quetes = ou && passe(ou.nom);
+  return `<h1>${ou ? S.page === "raid" ? `Fouille ${e(ou.nom)}` : `Sur ${e(court(c))}, fouille ${e(ou.nom)}` : l.length ? `Sur ${e(c.nom)}, prends ça` : `Rien à chercher sur ${e(c.nom)}`}</h1><p class="sous">${!l.length ? "Ramasse seulement ce qui vaut plus de 8 000 ₽ la case." : !ou ? "" : `${ou.s ? `<b>${pct(ou.s)} de chances</b> d'y trouver ${but} en ouvrant toutes les caisses, surtout ${noms}.` : `${noms} peut y être posé. Personne n'a mesuré cette chance.`}${quetes ? ` Tu y passes déjà pour ${pl(quetes, "quête")}.` : ""}`}</p>
+    ${bloc("Il te manque maintenant", r.objectifs.filter(x => x.vite))}${bloc("Il te manque pour plus tard", r.objectifs.filter(x => !x.vite))}${bloc("Sous-cotés, petits et faciles à vendre", r.sous)}
+    <div class="toujours">${r.toujours.length ? `<p><b>Rares, à prendre toujours</b> ${r.toujours.slice(0, 4).map(x => e(objet(x.id).c)).join(", ")}</p>` : ""}${l.length ? `<p><b>Laisse</b> ce qui vaut moins de 8 000 ₽ la case.</p>` : ""}</div>`;
 }
-// Rien de choisi : tout ce qui peut tomber dans le lieu conseillé. Un objet choisi : ses endroits, et une étiquette sur le lieu qui en a le plus.
+// Les caisses à ouvrir et les endroits où l'objet est posé, sans ce qui est derrière une porte dont tu n'as pas la clé.
+function endroits(l) {
+  const c = carte().id, r = selection(), x = vu(r); l ||= x ? coins(c, x.id).map(y => [x.id, y]) : (r.ou?.objets || []).map(y => [y.id, y.r]);
+  return [...new Map(l.flatMap(([id, y]) => [...caissesDe(c, id, [y]), ...y.vus]).filter(p => !ferme(c, p)).map(p => [[p.x, p.y, p.z].join(), p])).values()];
+}
+// Le gros des caisses : l'étiquette s'y accroche, jamais à un point isolé.
+const groupe = l => l.map(p => l.filter(q => C.dist(p, q) < 40)).sort((a, b) => b.length - a.length)[0] || [];
+// Rien de choisi : ce qu'il faut ouvrir dans le lieu conseillé. Un objet choisi : ses lieux, et une étiquette sur le meilleur, qui ouvre « Trouver un objet ».
 export function poses() {
-  const c = carte(), r = selection(c), l = tous(r), x = vu(r), pts = vises(), par = Map.groupBy(pts, p => nomDe(c, p.lieu)); par.delete("");
-  const [nom, gros] = [...par].sort((a, b) => b[1].length - a[1].length)[0] || [], la = x ? [x] : l.map(y => [y, gros?.filter(p => p.ids.includes(y.id)).length || 0]).filter(y => y[1]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(y => y[0]), haut = gros && [...gros].sort((a, b) => (b.y || 0) - (a.y || 0) || b.z - a.z)[0];
-  return [...(gros ? [{ p: haut, prio: 99, fixe: true, ...(x && { a: "chercher", v: `${c.id}|${x.id}` }), nom: `${x ? e(objet(x.id).c) + ", " : ""}${e(nom)}`, c: "gros-lieu", h: `${la.map(y => obj(y.id)).join("")}<span><b>${e(nom)}</b>${pl(gros.length, "endroit possible", "endroits possibles")}</span>` }] : []), ...pts.map(p => ({ p, prio: 50, fixe: true, c: "pt pm", nom: "Il peut être ici", h: "<i></i>" }))];
+  const c = carte(), r = selection(c), x = vu(r), ou = x ? x.l[0] : r.ou, pts = endroits(); if (!ou) return []; const haut = groupe(x ? endroits([[x.id, ou]]) : pts).sort((a, b) => (b.y || 0) - (a.y || 0) || b.z - a.z)[0] || ou.p;
+  const s = x && !enCaisse(x.id) ? 0 : ou.s, dit = x ? "Voir tous ses lieux ›" : ou.s ? "En ouvrant toutes les caisses" : "Posé, chance pas mesurée";
+  return [{ p: haut, prio: 99, fixe: true, ...(x && { a: "tr-voir", v: `${c.id}|${x.id}` }), nom: `${x ? e(objet(x.id).c) + ", " : ""}${e(ou.nom)}`, c: "gros-lieu", h: `${(x ? [x] : ou.objets.slice(0, 3)).map(y => obj(y.id)).join("")}<span><b>${e(ou.nom)}${s ? `, ${pct(s)}` : ""}</b>${dit}</span>` }, ...pts.map(p => ({ p, prio: 50, fixe: true, c: "pt pm", nom: p.t ? typeContenant(p.t, 1) : "Il peut être posé ici", h: "<i></i>" }))];
 }
-export function vises() {
-  const c = carte(), r = selection(c), x = vu(r); if (x) return pointsDe(c, x.id);
-  const l = tous(r), ou = meilleurLieu(c, l); return ou ? releve(c.id).filter(p => nomDe(c, p.lieu) === ou.nom && l.some(y => p.ids?.includes(y.id))) : [];
-}
+export const vises = () => endroits();
 
 let M = null;
 function ecran(p, neuf) {

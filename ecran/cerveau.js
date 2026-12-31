@@ -78,6 +78,23 @@ export function finir(jeu, etat, q, sens = 1) {
   if (!etat.rep || !q.rep) return; etat.rep[q.vendeur] = +((etat.rep[q.vendeur] || 0) + sens * q.rep).toFixed(2); if (sens > 0) for (let p; (p = palier(jeu, etat, q.vendeur)) && !p.manque && etat.niveau >= p.niveau;) etat.vendeurs[q.vendeur] = p.n;
 }
 // Et si tu rendais ces quêtes ? Une copie de ta progression, la vraie ne bouge pas.
+// Ce qui reste à faire, sans répéter « livre-le » après « trouve-le » : « rapporte » dit qu'il faudra repasser chez le vendeur.
+export function resteAFaire(q, etat) {
+  const vraies = q.objectifs.filter(o => !etat.objectifs[o.id]), double = o => q.objectifs.some(x => o.type === "giveQuestItem" ? x.type === "findQuestItem" : o.type === "giveItem" && x.type === "findItem" && x.objets[0] === o.objets[0]);
+  const l = vraies.filter(o => !double(o)); return { l, rapporte: l.length < vraies.length };
+}
+// Les missions rangées par carte : chacune apparaît partout où une étape obligatoire se joue, avec ces étapes-là. « sans » : n'importe où, chez un vendeur, ou carte fermée.
+const cartesDeLEtape = (o, etat) => HORS_RAID.has(o.type) ? [] : [...new Set(o.lieux?.length ? o.lieux.map(l => l.carte) : o.cartes || [])].filter(c => !etat.cartes || etat.cartes.includes(c));
+export const ouAller = (o, etat, ici) => { const l = cartesDeLEtape(o, etat); return l.includes(ici) ? ici : l[0] || null; };
+export function parCarte(jeu, etat, quetes) {
+  const cartes = Object.fromEntries(jeu.cartes.map(c => [c.id, []])), sans = [], ferme = o => (o.cles || []).some(g => !g.some(k => etat.cles[k]));
+  for (const q of quetes) {
+    const m = {}; for (const o of resteAFaire(q, etat).l) if (!o.opt) for (const c of cartesDeLEtape(o, etat)) if (cartes[c]) (m[c] ||= []).push(o);
+    for (const [c, l] of Object.entries(m)) cartes[c].push({ q, l: [...l.filter(o => !ferme(o)), ...l.filter(ferme)], bloquee: l.every(ferme) });
+    if (!Object.keys(m).length) sans.push(q);
+  }
+  return { cartes, sans };
+}
 export function rendu(jeu, etat, l) { const e = { ...etat, faites: { ...etat.faites }, vendeurs: { ...etat.vendeurs }, rep: etat.rep && { ...etat.rep }, absentes: { ...etat.absentes }, forcees: { ...etat.forcees } }; for (const q of l) finir(jeu, e, q); return e; }
 // Le wiki aligne toutes les photos d'une quête : on range celles de chaque carte. Un nom de carte, ou l'ordre des étapes, dit où l'on est ; sinon la photo reste « ? ».
 const MOTS = { "streets-of-tarkov": /streets/i, "the-lab": /the.?lab(?!yr)/i, "ground-zero": /ground.?zero|sandbox/i, woods: /wood(?!en)/i };
@@ -150,6 +167,11 @@ export function grappes(points, r) {
   const g = [];
   for (const p of points) { const v = g.find(k => dist(milieu(k), p) < r); if (v) v.push(p); else g.push([p]); }
   return g;
+}
+// Une rue écrite plusieurs fois sur la carte fait autant de lieux : chacun dit de quoi il est près.
+export function nomLong(carte, lieu) {
+  if (carte.lieux.filter(l => l.nom === lieu.nom).length < 2) return lieu.nom;
+  return `${lieu.nom} près de ${carte.lieux.filter(l => l.nom !== lieu.nom).sort((a, b) => dist(a, lieu) - dist(b, lieu))[0].nom}`;
 }
 export function nomLieu(carte, p) {
   const l = carte.lieux.map(l => ({ n: l.nom, d: dist(l, p) })).sort((a, b) => a.d - b.d)[0];

@@ -33,6 +33,40 @@ export function lireNiveaux(jeu, l, px, W) {
 const monter = (jeu, e, id, n) => { if (n <= C.niveauVendeur(jeu, e, id)) return false; C.passer(jeu, e, id, n); return true; };
 // Les quêtes en cours d'un vendeur, cochées à la main, dans la forme d'une page lue en photo : les mêmes règles en déduisent les finies.
 export const pageDe = l => ({ haut: 1e6, l: [{ t: "LOYALTY LEVEL", x: 0, y: 0, w: 900, h: 100 }, ...l.map((q, i) => ({ t: q.nom, x: 0, y: 200 + i * 40, w: 300, h: 20 }))] });
+// ---------- L'arrivée d'un nouveau joueur : il touche les missions de sa liste, l'app en déduit le reste ----------
+// « coches » : les missions dans sa liste. « avis » : ce qu'il a corrigé lui-même, 1 finie, 0 pas finie.
+export const possible = (etat, q) => (q.camp === "Any" || q.camp === etat.camp) && q.niveau <= etat.niveau && !q.arena;
+const parPalier = (a, b) => a.llq - b.llq || a.niveau - b.niveau || a.nom.localeCompare(b.nom, "en", { numeric: true });
+export const missionsDe = (jeu, etat, v) => { const n = C.niveauVendeur(jeu, etat, v); return n ? jeu.quetes.filter(q => q.vendeur === v && q.ll === n && !q.saison && possible(etat, q)).sort(parPalier) : []; };
+// Le jeu ouvre les missions d'un niveau par paliers : « llq » dit combien il faut en avoir fini. Celle d'un palier atteint est donc dans sa liste, ou finie.
+export function deduire(jeu, etat, coches, avis = {}) {
+  const T = new Set(coches), F = new Set(), Q = new Map(jeu.quetes.map(q => [q.id, q])), pas = id => T.has(id) || avis[id] === 0, avantDe = new Map(), chaine = q => { let l = avantDe.get(q.id); if (!l) avantDe.set(q.id, l = C.avantElle(jeu, { faites: {} }, q)); return l; };
+  const clore = q => { if (!pas(q.id) && !chaine(q).some(x => pas(x.id))) { F.add(q.id); chaine(q).forEach(x => F.add(x.id)); } };
+  for (const id of [...T, ...Object.keys(avis).filter(id => avis[id])]) { const q = Q.get(id); if (q) { if (!T.has(id)) F.add(id); chaine(q).forEach(x => pas(x.id) || F.add(x.id)); } }
+  for (const v of Object.keys(jeu.vendeurs)) for (let n = C.niveauVendeur(jeu, etat, v), ll = 1; ll <= n; ll++) {
+    const l = jeu.quetes.filter(q => q.vendeur === v && q.ll === ll && !q.saison && possible(etat, q)), haut = Math.max(-1, ...l.filter(q => T.has(q.id)).map(q => q.llq)); if (ll === n && haut < 0) continue; // rien touché à ce niveau : on ne devine pas
+    for (const [llq, g] of [...Map.groupBy(l, q => q.llq)].sort((a, b) => a[0] - b[0])) { if (llq > haut && (ll === n || l.filter(q => F.has(q.id) && q.rep !== 0).length < llq)) break; g.forEach(clore); }
+  }
+  return F;
+}
+// Le premier état de l'app. Ce qui serait ouvert sans être dans sa liste attend : on ne le dit pas fini, on ne le propose pas non plus.
+export function arriver(jeu, etat, coches, avis = {}) {
+  const e = { ...structuredClone(etat), faites: {}, absentes: {}, forcees: {}, rep: { ...etat.rep } }, F = deduire(jeu, e, coches, avis); delete e.arrivee; for (const id of F) e.faites[id] = 1;
+  for (const [v, { seuils }] of Object.entries(jeu.vendeurs)) { const n = C.niveauVendeur(jeu, e, v); if (n && seuils?.length) e.rep[v] = +Math.max(seuils[n - 1]?.[1] || 0, jeu.quetes.reduce((s, q) => s + (q.vendeur === v && F.has(q.id) ? q.rep || 0 : 0), 0)).toFixed(2); }
+  const T = new Set(coches), avant = C.analyser(jeu, e).statut; for (const id of T) if (avant[id] === "bloquee") e.forcees[id] = 1;
+  if (T.size) { const an = C.analyser(jeu, e).statut; for (const q of jeu.quetes) if (an[q.id] === "ouverte" && !T.has(q.id) && !q.arena) e.absentes[q.id] = 1; }
+  return e;
+}
+// Les restes : les missions des niveaux d'avant, et celles sans niveau que la suite de ses missions rend possibles.
+export function restesDe(jeu, etat, v, coches, avis = {}) {
+  const n = C.niveauVendeur(jeu, etat, v), ici = new Set(jeu.quetes.filter(q => q.vendeur === v && q.ll < n).map(q => q.id)), dehors = coches.filter(id => !ici.has(id)); // toucher une carte de cette liste ne la fait pas bouger
+  const F = deduire(jeu, etat, dehors, Object.fromEntries(Object.entries(avis).filter(([id]) => !ici.has(id)))), T = new Set(coches), an = C.analyser(jeu, { ...etat, faites: Object.fromEntries([...F].map(id => [id, 1])), absentes: {}, forcees: {} }).statut, faites = Object.fromEntries([...F].map(id => [id, 1]));
+  // Une suite sans niveau peut être entamée : on montre aussi les suivantes, tant que rien d'autre ne les bloque.
+  const suite = q => { const l = C.avantElle(jeu, { faites }, q); return l.length && l.every(x => !x.ll && !x.saison && possible(etat, x) && (ici.has(x.id) || !T.has(x.id) && avis[x.id] !== 0)) && C.analyser(jeu, { ...etat, faites: { ...faites, ...Object.fromEntries(l.map(x => [x.id, 1])) }, absentes: {}, forcees: {} }).statut[q.id] === "ouverte"; };
+  return jeu.quetes.filter(q => n && q.vendeur === v && possible(etat, q) && (q.saison || !q.ll ? T.has(q.id) || an[q.id] === "ouverte" || !q.saison && !F.has(q.id) && suite(q) : q.ll < n)).sort((a, b) => b.ll - a.ll || parPalier(b, a));
+}
+// Ce que la consigne du jeu veut dire, sans ses deux-points : « Trouve : 3 × Salewa en raid » devient « Trouve 3 Salewa en raid ».
+export const consigne = t => String(t || "").replace(/^(\S+) : (?:(\d+) × )?/, (_, v, n) => `${v} ${n ? (+n).toLocaleString("fr-FR") + " " : ""}`);
 // La couleur du fond à droite du nom : rouge sombre, la quête est verrouillée.
 export const estRouge = (x, px, W, H) => { let r = 0, v = 0, n = 0; for (let Y = x.y; Y < x.y + x.h; Y += 3) for (let X = x.x + x.w + x.h; X < x.x + x.w + x.h * 3; X += 3) { const i = (Math.round(Y) * W + Math.round(X)) * 4; if (X >= W || Y >= H) continue; r += px[i]; v += px[i + 1]; n++; } return n > 0 && r / n > 20 && v / r < .5; };
 // Le jeu propose une quête quand tu en as assez fini chez son vendeur, à son niveau. La voir prouve donc que celles d'avant, à ce niveau, sont passées : si elles ne sont plus dans ta liste, elles sont finies.
@@ -44,6 +78,8 @@ export function passees(jeu, etat, vues, vendeur = null) {
 // Deux captures qui se suivent ont une quête en commun. Sinon une ligne a pu passer entre les deux, et on ne finit rien sans l'avoir vue partir.
 export function suivies(P) { const l = P.map(p => [...p.vues.keys()]).filter(v => v.length), la = new Set(l[0]); let reste = l.slice(1), n; do { n = reste.length; reste = reste.filter(v => { if (!v.some(id => la.has(id))) return true; v.forEach(id => la.add(id)); return false; }); } while (reste.length < n); return !reste.length; }
 // Compare avec ce que l'app croyait. « pas » : les quêtes que tu dis ne pas avoir finies. Rend un nouvel état, l'ancien ne bouge pas.
+// La page des quêtes, reconnue à ses mots ou au bandeau des vendeurs.
+export const estTasks = p => p.l.some(x => /LOYALTY LEVEL|Show (completed|locked)/i.test(x.t)) || Object.keys(p.niveaux).length >= 5 || p.l.filter(x => /^active/i.test(x.t)).length > 1;
 export function comparer(jeu, etat, pages, pas = {}) {
   const e = structuredClone(etat), r = { finies: [], nouvelles: [], reprises: [], vendeurs: [], niveau: 0, suite: null, vues: 0 }, P = pages.map(p => lirePage(jeu, e, p)), vues = new Map(), avant = { ...etat.vendeurs }; e.absentes ||= {}; e.forcees ||= {};
   for (const p of P) for (const [id, rouge] of p.vues) vues.set(id, rouge && vues.get(id) !== false); r.vues = vues.size; r.pages = P;

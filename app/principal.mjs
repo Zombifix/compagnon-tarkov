@@ -14,7 +14,7 @@ app.whenReady().then(async () => {
   const base = `http://127.0.0.1:${port}/`;
   fenetre = new BrowserWindow({ width: 1600, height: 900, minWidth: 1100, minHeight: 640, title: "Compagnon Tarkov", backgroundColor: "#0c0e0f", autoHideMenuBar: true, show: false,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(ICI, "pont.cjs") } });
-  if (process.platform === "win32") fenetre.setAppDetails({ appId: "Compagnon.Tarkov", relaunchCommand: `wscript.exe "${path.join(ICI, "lancer.vbs")}"`, relaunchDisplayName: "Compagnon Tarkov" });
+  if (process.platform === "win32") fenetre.setAppDetails({ appId: "Compagnon.Tarkov", relaunchCommand: app.isPackaged ? `"${process.execPath}"` : `wscript.exe "${path.join(ICI, "lancer.vbs")}"`, relaunchDisplayName: "Compagnon Tarkov" });
   const second = screen.getAllDisplays().find(e => e.id !== screen.getPrimaryDisplay().id);
   if (second) fenetre.setBounds(second.workArea);
   fenetre.once("ready-to-show", () => { if (second) fenetre.maximize(); if (DEPUIS_JEU && !second) fenetre.minimize(); else if (DEPUIS_JEU || (!CLASSIQUE && second)) fenetre.showInactive(); else fenetre.show(); });

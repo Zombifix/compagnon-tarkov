@@ -28,7 +28,7 @@ function phrase(l, k, achats) {
   if (!n) return ["Tu as tout", "Ta tenue et tes objets sont dans ton coffre."];
   const [un] = [...p, ...achats], libre = coffre().ex || !coffre().t;
   const echange = achats.some(x => x.m.t === "troc") || p.some(x => !x.p);
-  return [total && !echange ? `Achète ${n > 1 ? `${n} objets` : nom(un)}, ${arrondi(total)}` : n > 1 ? `Il te manque ${n} choses${total ? `, ${arrondi(total)}` : ""}` : `${un.verbe || "Échange"} ${nom(un)}`, libre ? "Colle ton coffre : je prendrai d'abord dedans." : "Le reste est dans ton coffre."];
+  return [total && !echange ? `Achète ${n > 1 ? `${n} objets` : nom(un)}, ${arrondi(total)}` : n > 1 ? `Il te manque ${n} choses${total ? `, ${arrondi(total)}` : ""}` : `${un.verbe || "Échange"} ${nom(un)}`, libre ? "Mets ton coffre à jour : je prendrai d'abord dedans." : "Le reste est dans ton coffre."];
 }
 // Les grilles du jeu : ce que tu ranges dans tes poches, ta boîte, ton gilet et ton sac.
 const TAS = 30; // au-delà, ce sont des balles ou de l'argent : une pile tient dans une case

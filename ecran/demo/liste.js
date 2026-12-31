@@ -99,7 +99,7 @@ export function accueil(p) {
     <footer><p class="q-total" aria-live="polite"></p><button class="action-raid" data-a="avant-de-partir">Préparer ce raid ›</button></footer></section>${plan(c)}</div></div>`;
   suivre();
 }
-const ailleursMieux = c => { const r = S.rang.find(r => r.pretes && r.carte.id !== c.id); return `<section class="rien-de-pret"><h2>Rien de prêt sur ${e(court(c))}</h2>${r ? `<p>${pl(r.pretes, "quête t'attend", "quêtes t'attendent")} sur ${e(court(r.carte))}.</p><button class="grand" data-a="ma-liste" data-v="${r.carte.id}">Aller sur ${e(court(r.carte))}</button>` : `<p>Mets tes quêtes à jour, ou pars ramasser ce qu'il te manque.</p><button class="grand" data-a="coller-quetes">Mettre à jour mes quêtes</button>`}</section>`; };
+const ailleursMieux = c => { const r = S.rang.find(r => r.pretes && r.carte.id !== c.id); return `<section class="rien-de-pret"><h2>Rien de prêt sur ${e(court(c))}</h2>${r ? `<p>${pl(r.pretes, "quête t'attend", "quêtes t'attendent")} sur ${e(court(r.carte))}.</p><button class="grand" data-a="ma-liste" data-v="${r.carte.id}">Aller sur ${e(court(r.carte))}</button>` : `<p>Mets tes quêtes à jour, ou pars ramasser ce qu'il te manque.</p><button class="grand" data-a="mettre-a-jour">Mettre à jour</button>`}</section>`; };
 // Cocher ne redessine pas l'écran : seuls le trajet, les numéros et le total changent.
 function suivre() {
   const c = carte(), A = S.plan.arrets, l = quetesDe(c).filter(x => prise(x.q.id)), fin = C.apresRaid(S.jeu, S.etat, { arrets: [...A, { taches: l.filter(x => !x.cle).flatMap(x => x.taches.filter(t => !t.lieux)) }], quetes: l.map(x => x.q) });

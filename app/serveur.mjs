@@ -1,10 +1,10 @@
 // Le petit serveur de l'app, visible de ce PC seulement (127.0.0.1). Il sert l'écran, les données et ta progression.
 import { photosAutorisees } from "../ecran/demo/reperes.js";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import crypto from "node:crypto"; import { fileURLToPath } from "node:url";
-import { charger, ecrire } from "./donnees.mjs"; import { lireTexte } from "./texte.mjs";
+import { charger, ecrire } from "./donnees.mjs"; import { lireTexte } from "./texte.mjs"; import { creerFrequentation } from "./frequentation.mjs";
 const ICI = path.dirname(fileURLToPath(import.meta.url)), RACINE = path.join(ICI, "..");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif", ".json": "application/json" };
-const HOTES_IMAGES = new Set(["assets.tarkov.dev", "maps.tarkov.dev", "static.wikia.nocookie.net"]);
+const HOTES_IMAGES = new Set(["assets.tarkov.dev", "maps.tarkov.dev", "tarkov.dev", "static.wikia.nocookie.net"]);
 const LIEUX_GOONS = { Customs: "customs", Woods: "woods", Shoreline: "shoreline", Lighthouse: "lighthouse" };
 // Les signalements des joueurs, en PvP : une ligne du tableau donne une carte et une heure (UTC). Tout ce qui n'a pas cette forme est ignoré.
 export const lireGoons = html => [...html.matchAll(/<td>(Customs|Woods|Shoreline|Lighthouse)<\/td><td>(\w{3} \d{1,2}, \d{4} \d{1,2}:\d{2} [AP]M) z<\/td>/g)].map(m => ({ carte: LIEUX_GOONS[m[1]], t: Date.parse(m[2] + " UTC") })).filter(g => g.t && g.t < Date.now() + 36e5).slice(0, 24);
@@ -13,7 +13,7 @@ const REGLE = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 
 export function creerServeur({ local = path.join(RACINE, "local"), noter = console.log } = {}) {
   const cache = path.join(local, "cache"), images = path.join(local, "images"), fEtat = path.join(local, "etat.json"), copies = path.join(local, "sauvegardes");
   fs.mkdirSync(images, { recursive: true });
-  let jeu = null, enCours = null; const chargent = new Map(); // une image demandée deux fois en même temps n'est chargée qu'une fois : Windows refuse d'écraser un fichier ouvert
+  let jeu = null, enCours = null; const chargent = new Map(), refusees = new Set(); // une image demandée deux fois en même temps n'est chargée qu'une fois : Windows refuse d'écraser un fichier ouvert
   const donnees = () => enCours ||= charger(cache, path.join(RACINE, "traductions")).then(j => { jeu = JSON.stringify(j); j.fraicheur.pannes.forEach(p => noter("Source en panne, copie gardée : " + p)); return jeu; })
     .catch(e => { noter("Données : " + e.message); if (jeu) return jeu; throw e; }).finally(() => { setTimeout(() => { enCours = null; }, 600e3).unref(); });
 
@@ -21,14 +21,18 @@ export function creerServeur({ local = path.join(RACINE, "local"), noter = conso
   const chercherGoons = () => Date.now() - goons.lu < 600e3 ? Promise.resolve(goons) : vaVoir ||= fetch("https://www.tarkov-goon-tracker.com/", { headers: { "User-Agent": "companion/1.0" }, signal: AbortSignal.timeout(15e3) })
     .then(async r => { const l = r.ok ? lireGoons(await r.text()) : []; if (!l.length) throw new Error("réponse " + r.status + " sans signalement"); return l; }).catch(e => { noter("Goons : " + e.message); return goons.l; }).then(l => goons = { l, lu: Date.now() }).finally(() => { vaVoir = null; });
 
+  const frequentation = creerFrequentation({ cache, noter }); // les joueurs présents sur Steam, pour la page Serveurs
+
   async function image(u, rep) {
     const url = new URL(u), repere=photosAutorisees.has(url.href);
     if (url.protocol !== "https:" || (!repere && !HOTES_IMAGES.has(url.hostname))) return fin(rep, 403, "hôte refusé");
     const ext = path.extname(url.pathname.split("/revision/")[0]).toLowerCase(), type = TYPES[ext]; if (!type) return fin(rep, 415, "type refusé");
     const f = path.join(images, crypto.createHash("sha1").update(url.href).digest("hex") + ext);
+    if (refusees.has(f)) return fin(rep, 404, "absente");
     if (!chargent.has(f) && !fs.existsSync(f)) chargent.set(f, (async () => {
       const r = await fetch(url, { signal: AbortSignal.timeout(repere?8000:20000), redirect:repere?"error":"follow" });
       if (repere && (!r.ok || !r.headers.get("content-type")?.startsWith("image/"))) return false;
+      if (r.status === 403 && url.hostname === "static.wikia.nocookie.net") { refusees.add(f); return false; } // le wiki bloque par moments : on redemandera au prochain lancement
       if (!r.ok) { if (r.status === 404 || r.status === 403) await fs.promises.writeFile(f, ""); return false; } // tuile hors carte : on ne la redemande pas
       const tmp = f + "." + crypto.randomUUID(); await fs.promises.writeFile(tmp, Buffer.from(await r.arrayBuffer())); await fs.promises.rename(tmp, f); return true;
     })().finally(() => chargent.delete(f)));
@@ -49,6 +53,7 @@ export function creerServeur({ local = path.join(RACINE, "local"), noter = conso
       const u = new URL(req.url, "http://x");
       if (u.pathname === "/api/jeu") return fin(rep, 200, await donnees(), "application/json");
       if (u.pathname === "/api/goons") return fin(rep, 200, JSON.stringify(await chercherGoons()), "application/json");
+      if (u.pathname === "/api/frequentation") return fin(rep, 200, JSON.stringify(await frequentation()), "application/json");
       if (u.pathname === "/api/empreintes") { const f = path.join(RACINE, "local", "empreintes.bin"); if (!fs.existsSync(f)) return fin(rep, 404, "absent"); rep.writeHead(200, { "Content-Type": "application/octet-stream", "Cache-Control": "no-cache" }); return fs.createReadStream(f).pipe(rep); } // de quoi reconnaître un objet sur ta capture
       if (u.pathname === "/api/etat" && req.method === "GET") return fin(rep, 200, fs.existsSync(fEtat) ? fs.readFileSync(fEtat) : "null", "application/json");
       if (u.pathname === "/api/etat" && req.method === "PUT") {

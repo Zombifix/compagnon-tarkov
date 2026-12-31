@@ -1,13 +1,15 @@
 // Je garde ça ? Une réponse franche pour chaque objet, la même dans la recherche, sur la carte et sur sa fiche.
-import { e, pl, ic } from "../outils.js"; import { S, nb, pic, obj, objet, tete, vendeur, ouvrir, besoins } from "./demo.js"; import { roubles, dispo, aTroquer, ficheCle } from "./pages.js"; import { enRaid } from "./avoir.js"; import { releve } from "./points.js"; import { coffre, combien } from "./coffre.js"; import { compte as aGarder } from "./tri.js"; import * as Raid from "./raid.js";
+import { e, pl, ic } from "../outils.js"; import { S, nb, pic, obj, objet, tete, vendeur, ouvrir, besoins } from "./demo.js"; import { roubles, dispo, aTroquer, ficheCle } from "./pages.js"; import { enRaid } from "./avoir.js"; import { releve } from "./points.js"; import { coffre, combien } from "./coffre.js"; import { aReserver, compte as aGarder, trier } from "./tri.js"; import * as Raid from "./raid.js";
 const cases = o => o.l * o.h, parCase = o => o.p / cases(o), VAUT = 15e3, MOYEN = 8e3;
 function verdict(id) { // un mot, un nombre, une raison
-  const o = objet(id), b = besoins(id), n = b.n || b.plusTard, d = parCase(o), ai = combien(id), un = b.tous[0], pour = !un ? "" : un.q ? un.q.nom : `${un.s.n} niveau ${un.niv}`, reserve = b.n + b.plusTard + aTroquer(id).reduce((s,t) => s + t.n, 0), trop = !coffre().ex && ai > reserve;
+  const o = objet(id), b = aReserver(id), n = b.n || b.plusTard, d = parCase(o), ai = combien(id), un = b.tous[0], pour = !un ? "" : un.q ? un.q.nom : `${un.s.n} niveau ${un.niv}`, reserve = b.n + b.plusTard + aTroquer(id).reduce((s,t) => s + t.n, 0), trop = !coffre().ex && ai > reserve;
   if (n) return { mot: `Garde-en ${n}`, ton: "garde", n, b, court: b.n ? "Garde" : "Plus tard", dit: b.n ? `Il t'en faut pour ${pour}.` : `Pas pour tout de suite : ce sera pour ${pour}.`, plus: trop ? `Tu en as ${ai}, vends les ${ai - reserve} autres.` : aTroquer(id).length ? "Prévois aussi les échanges indiqués." : b.n && b.plusTard ? `Puis ${b.plusTard} de plus dans quelques niveaux.` : o.p ? `Au-delà, ${d >= VAUT ? "vends les autres" : "laisse-les"}.` : "" };
   const tr = aTroquer(id)[0]; if (tr) return { mot: `Garde-en ${tr.n}`, ton: "garde", n: tr.n, b, court: "Échange", dit: `${tr.quand ? "Bientôt, " : ""}${vendeur(tr.v)} te donne ${objet(tr.pour).c} contre ${tr.n}.`, plus: "" };
   const loin = b.tous.filter(x => aGarder(id, x)), nl = loin.reduce((s, x) => s + x.n, 0); // même règle que le tri du coffre
   if (nl) return { mot: `Garde-en ${nl}`, ton: "garde", n: nl, b, court: "Plus tard", dit: `Bien plus tard, pour ${loin[0].q ? loin[0].q.nom : `${loin[0].s.n} niveau ${loin[0].niv}`}${loin[0].fir ? ", trouvé en raid" : ""}. Aucun vendeur ne le vend${loin[0].fir ? " trouvé en raid" : ""}.`, plus: ai > nl ? `Tu en as ${ai}, vends les ${ai - nl} autres.` : "" };
-  if (!o.p) return { mot: "Laisse-le", ton: "bof", b, court: "Laisse", dit: "Aucun vendeur n'en veut et tu n'en as pas besoin.", plus: "" }; const tard = !b.tard ? "" : "Il servira bien plus tard, et un vendeur en a.";
+  const mis = combien(id) ? trier().filter(c => c.id === id && (c.t || ["quete", "planque", "tard"].includes(c.k))) : [], mise = mis[0]; // ce que le tri du coffre met de côté pour une autre raison : échange, Gunsmith, objets au choix
+  if (mis.length) return { mot: `Garde-en ${mis.length}`, ton: "garde", n: mis.length, b, court: mise.t ? "Échange" : mise.k === "tard" ? "Plus tard" : "Garde", dit: mise.t ? `Pour l'échanger contre ${objet(mise.t.pour).c}, chez ${vendeur(mise.t.v)}.` : mise.quete ? "Le jeu le réserve à une quête." : `Pour ${mise.dit}.`, plus: ai > mis.length ? `Tu en as ${ai}, vends les ${ai - mis.length} autres.` : "" };
+  if (!o.p) return { mot: "Laisse-le", ton: "bof", b, court: "Laisse", dit: "Aucun vendeur n'en veut et tu n'en as pas besoin.", plus: "" }; const couvert = !combien(id) ? null : besoins(id).tous.find(x => x.o && x.quand < 2 && !b.tous.some(y => y.o === x.o)), tard = couvert ? `Pour ${couvert.q.nom}, un autre modèle de ton coffre suffit déjà.` : !b.tard ? "" : "Il servira bien plus tard, et un vendeur en a.";
   if (d >= VAUT) return { mot: "Prends et vends", ton: "bon", b, court: "Vends", dit: `${nb(d)} par case : ${d >= 4e4 ? "ça vaut toujours la place." : "ça vaut la place."}`, plus: tard };
   return d >= MOYEN ? { mot: "S'il reste de la place", ton: "bof", b, court: "Si place", dit: `${nb(d)} par case, c'est moyen.`, plus: tard } : { mot: "Laisse-le", ton: "bof", b, court: "Laisse", dit: `Seulement ${nb(d)} par case.`, plus: tard };
 }
@@ -22,7 +24,7 @@ function fiche(id) {
 }
 // Lecture courte partagée par la recherche et la carte.
 export function decision(id) {
-  const b = besoins(id), v = verdict(id), stock = coffre().ex ? 0 : combien(id);
+  const b = aReserver(id), v = verdict(id), stock = coffre().ex ? 0 : combien(id);
   const a = S.plan.arrets.find(a => a.taches.some(t => t.o.balise === id || t.o.objets.includes(id)));
   const fir = b.tous.some(x => !x.quand && x.fir);
   const manque = Math.max(0, b.n - stock);

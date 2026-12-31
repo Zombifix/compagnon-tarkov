@@ -1,6 +1,6 @@
 // Mettre tes quêtes à jour sans les cocher : une capture de la page « Tasks » d'un vendeur suffit. À la main : un geste, et un autre pour revenir.
-import { e, pl, ic } from "../outils.js"; import * as C from "../cerveau.js"; import { comparer, estRouge, lireNiveaux } from "../releve.js";
-import { S, $, obj, objet, tete, vendeur, quete, maj, rendre, ouvrir, fermer, dire } from "./demo.js"; import { coffre, lire as lireCoffre, enAttente } from "./coffre.js"; import { tenue, PIECES } from "./pages.js"; import { nouveautes } from "./pourquoi.js";
+import { e, pl, ic } from "../outils.js"; import * as C from "../cerveau.js"; import { comparer, estRouge, estTasks, lireNiveaux } from "../releve.js"; import { sorte } from "./captures.js";
+import { S, obj, objet, tete, vendeur, quete, maj, rendre, ouvrir, fermer, dire } from "./demo.js"; import { analyser, coffre, morceau, poser, relecture } from "./coffre.js"; import { tenue, PIECES } from "./pages.js"; import { nouveautes } from "./pourquoi.js"; import { lues } from "./arrivee.js";
 const DONNEURS = ["Prapor", "Therapist", "Skier", "Peacekeeper", "Mechanic", "Ragman", "Jaeger"], idDe = n => Object.keys(S.jeu.vendeurs).find(id => S.jeu.vendeurs[id].nom === n), nv = id => C.niveauVendeur(S.jeu, S.etat, id);
 export const donneurs = () => DONNEURS.map(idDe).filter(Boolean);
 const remettre = avant => { S.etat = avant; S.route = null; maj(); fermer(); rendre(); };
@@ -29,38 +29,70 @@ async function lignes(f) {
   const r = await fetch("/api/lire", { method: "POST", headers: { "content-type": f.type }, body: f }); if (!r.ok) throw new Error(await r.text()); const l = await r.json(), b = await createImageBitmap(f), c = new OffscreenCanvas(b.width, b.height).getContext("2d", { willReadFrequently: true }); c.drawImage(b, 0, 0);
   const px = c.getImageData(0, 0, b.width, b.height).data; return { l: l.map(x => ({ ...x, rouge: estRouge(x, px, b.width, b.height) })), haut: b.height, niveaux: lireNiveaux(S.jeu, l, px, b.width) };
 }
-const utile = p => p.l.some(x => /LOYALTY LEVEL|Show (completed|locked)/i.test(x.t)) || Object.keys(p.niveaux).length >= 5 || p.l.filter(x => /^active/i.test(x.t)).length > 1;
-let file = Promise.resolve(); export const lireCaptures = (l, muet = false, plein = false) => file = file.then(() => traiter([...l], muet, plein)).catch(err => { console.warn("Capture :", err); if (plein) rate(); if (!muet) echec("La lecture n'a pas marché. Réessaie."); });
-const rate = () => dire(`<p><b>Je n'ai rien reconnu</b><span>Ouvre ton coffre ou tes quêtes en jeu, puis rappuie</span></p>`); // tout l'écran a été pris : c'était sûrement pour l'app
-async function traiter(l, muet, plein) {
-  if (!muet) ouvrir(`<div class="lit-capture"><i></i><h2>Je lis ta capture</h2><p class="lis">Une ou deux secondes</p></div>`); const pages = []; let dernier;
-  for (const f of l) { const p = await lignes(f); dernier = p.l; if (utile(p)) pages.push(p); } if (!pages.length) return muet ? void lireCoffre(l[0], () => (plein || Date.now() - coffre().t < 6e5) && rate(), { seule: true, plein, mots: dernier }) : echec("Je ne reconnais pas la page des quêtes.", l[0]);
-  if (!suite || suite.signe !== signe(S.etat) || Date.now() - suite.t > 18e5) suite = { avant: structuredClone(S.etat), pages: [], pas: {} }; suite.pages.push(...pages); appliquer(); if (S.etat.arrivee) { rendre(); return dire(`<p><b>${pl(suite.r.vues, "quête lue", "quêtes lues")}</b><span>Fais défiler en jeu et rappuie, jusqu'en bas</span></p>`); } montrer();
+// Toutes les photos passent par ici : le bouton, Ctrl + V, une image déposée ou choisie, la touche SCAN. Elles se suivent et se mélangent ; un seul message à la fin.
+// « discret » : une image que tu as copiée sans dire que c'était pour l'app. Si elle n'a rien à voir, on se tait.
+let file = Promise.resolve(), mots = Promise.resolve(), attend = 0, serie = null;
+export function recevoir(l, { plein = false, discret = false } = {}) {
+  l = [...l].filter(f => f.type.startsWith("image/")); if (!l.length) return Promise.resolve(dire(`<p><b>Ce n'est pas une image</b><span>Donne-moi une capture de ton coffre ou de tes quêtes</span></p>`));
+  attend += l.length; if (!discret) { S.lecture = { cours: true }; if (attend === l.length) rendre(); dire(`<p><b>Je lis ta photo</b><span>${attend > 1 ? `${attend} à lire` : "Quelques secondes"}</span></p>`); }
+  return Promise.all(l.map(f => { const data = analyser(f), page = mots = mots.then(() => lignes(f)).catch(err => { console.warn("Mots :", err); return { l: [], haut: 0, niveaux: {} }; }); // sans les mots, une caisse n'a pas de nom mais se lit quand même
+    return file = file.then(async () => traiter(await page, await data, plein, discret)).catch(err => { console.warn("Capture :", err); (serie ||= neuve()).soucis.add("Une photo n'a pas pu être lue. Reprends-la."); }).then(() => { if (!--attend) conclure(); }); }));
 }
+const INCONNUE = "Une photo ne montre ni ton coffre ni tes quêtes. Ouvre l'un des deux en jeu, et reprends-la.", neuve = () => ({ coffre: structuredClone(S.etat.coffre), noms: new Set(), quetes: 0, soucis: new Set() });
+function traiter(p, data, plein, discret) {
+  const quoi = sorte(estTasks(p), data, plein || discret); if (quoi === "rien" && discret && Date.now() - Math.max(coffre().t || 0, suite?.t || 0) > 6e5) return; serie ||= neuve();
+  if (quoi === "deux") return void serie.soucis.add("Une photo montre tes quêtes et des objets à la fois. Ouvre seulement ton coffre ou tes quêtes, et reprends-la.");
+  if (quoi === "rien") return void serie.soucis.add(INCONNUE);
+  if (quoi === "coffre") { const r = poser(data, p.l.map(x => x.m || []), plein); if (r.erreur) return void serie.soucis.add(r.erreur); for (const n of r.noms) { serie.noms.add(n); for (const x of [...serie.soucis]) if (x.caisse === n) serie.soucis.delete(x); } serie.lu = true; for (const x of r.caches) serie.soucis.add({ caisse: x.nom || "Coffre", dit: x.dit || x.nom && `Une fenêtre cache ${x.ou} de ${x.nom}. Déplace-la et reprends la photo.` || "Une fenêtre cache une partie du coffre. Déplace-la et reprends la photo." }); return; }
+  if (S.etat.arrivee) { serie.missions = (serie.missions || 0) + lues(comparer(S.jeu, S.etat, [p]).pages); return; }
+  if (!suite || suite.signe !== signe(S.etat) || Date.now() - suite.t > 18e5) suite = { avant: structuredClone(S.etat), pages: [], pas: {}, cles: new Set(["neuves"]) }; if (!suite.pages.some(x => JSON.stringify(x.l) === JSON.stringify(p.l))) suite.pages.push(p); serie.quetes++; // la même photo deux fois ferait croire que la liste a défilé jusqu'en bas
+  appliquer();
+}
+// Ce qui a changé dans ton coffre, en une ligne.
+const total = c => Object.values(c?.l || {}).reduce((s, n) => s + n, 0) + (c?.doute || []).reduce((s, d) => s + d.n, 0);
+function ecart(avant, apres) {
+  if (!total(avant) || avant.ex) return pl(total(apres), "objet lu", "objets lus"); const d = [...new Set([...Object.keys(avant.l), ...Object.keys(apres.l)])].map(id => (apres.l[id] || 0) - (avant.l[id] || 0)), plus = d.reduce((s, x) => s + Math.max(0, x), 0), moins = d.reduce((s, x) => s + Math.max(0, -x), 0);
+  return [plus && `${pl(plus, "objet")} en plus`, moins && `${plus ? moins : pl(moins, "objet")} en moins`].filter(Boolean).join(", ") || "rien n'a changé";
+}
+const resteCoffre = () => relecture() ? `Il reste ${morceau()} du coffre à montrer.` : "";
+function conclure() {
+  const s = serie; serie = null; S.lecture = null; if (!s) return; const soucis = [...s.soucis].map(x => x.dit || x), noms = [...s.noms], suiteCoffre = s.noms.has("Coffre") ? resteCoffre() : "";
+  if (s.quetes) { rendre(); suite.coffre = s.lu ? s.coffre : undefined; suite.dit = [[s.lu && `${titreCoffre(noms)} : ${ecart(s.coffre, coffre())}.`, suiteCoffre].filter(Boolean).join(" "), soucis]; return montrer(); }
+  if (!s.lu && !s.missions) { rendre(); return dire(`<p><b>${s.soucis.has(INCONNUE) && soucis.length < 2 ? "Je ne reconnais pas cette photo" : "Photo pas comptée"}</b><span>${soucis.map(e).join("<br>")}</span></p>`, undefined, LONG); }
+  rendre(); const lignes = [s.missions && "Fais défiler en jeu et recommence, jusqu'en bas.", s.lu && s.missions && `${titreCoffre(noms)} : ${ecart(s.coffre, coffre())}.`, ...soucis, suiteCoffre].filter(Boolean);
+  dire(`<p><b>${s.missions ? pl(s.missions, "mission lue", "missions lues") : `${e(titreCoffre(noms))} : ${ecart(s.coffre, coffre())}`}</b><span>${lignes.map(e).join("<br>") || "C'est à jour"}</span></p>`, s.lu && JSON.stringify(s.coffre?.l) !== JSON.stringify(coffre().l) ? () => { S.etat.coffre = s.coffre; maj(); rendre(); } : undefined, soucis.length || suiteCoffre ? LONG : undefined);
+}
+const LONG = 2e4; // il reste quelque chose à faire : le mot attend que tu reviennes du jeu
+const titreCoffre = l => l.length < 3 ? l.join(" et ") || "Caisse" : l.includes("Coffre") ? `Coffre et ${pl(l.length - 1, "caisse")}` : pl(l.length, "caisse");
+// Seules les données que le relevé change sont remplacées : ton coffre, lu entre deux photos de quêtes, reste comme il est.
+const poserCles = (de, cles) => { for (const k of cles) if (de[k] === undefined) delete S.etat[k]; else S.etat[k] = structuredClone(de[k]); };
 function appliquer() {
-  const r = comparer(S.jeu, suite.avant, suite.pages, suite.pas); S.etat = structuredClone(suite.avant); S.an = C.analyser(S.jeu, S.etat); suivreTenue(() => { const n = S.etat.neuves; S.etat = r.etat; if (n) S.etat.neuves = n; S.route = null; maj(); }); Object.assign(suite, { r, signe: signe(S.etat), t: Date.now() });
+  poserCles(suite.avant, suite.cles); S.an = C.analyser(S.jeu, S.etat); const r = comparer(S.jeu, suite.avant, suite.pages, suite.pas); for (const k of new Set([...Object.keys(r.etat), ...Object.keys(suite.avant)])) if (JSON.stringify(r.etat[k]) !== JSON.stringify(suite.avant[k])) suite.cles.add(k);
+  suivreTenue(() => { poserCles(r.etat, [...suite.cles].filter(k => k !== "neuves")); S.route = null; maj(); }); Object.assign(suite, { r, signe: signe(S.etat), t: Date.now() });
 }
-const echec = (t, f) => { ouvrir(`<div class="lit-capture"><h2>${e(t)}</h2>${mode()}<div class="gestes">${f ? `<button class="doux" data-a="capture-coffre">C'est mon coffre</button>` : ""}<button class="grand" data-a="fermer">D'accord</button></div></div>`); S.derniere = f; };
-export const vuesEnPhoto = () => suite ? suite.r.pages.flatMap(p => [...p.vues].filter(([, rouge]) => !rouge).map(([id]) => id)) : [];
-export const mode = () => `<ol class="mode-capture"><li><b>1</b><p>En jeu, ouvre <b>Tasks</b>, sur ton personnage ou chez un vendeur</p></li><li><b>2</b><p>Laisse « Show completed » <b>décoché</b></p></li><li><b>3</b><p><kbd>Impr. écran</kbd> puis ici <kbd>Ctrl</kbd> <kbd>V</kbd>. Garde une quête en commun d'une page à l'autre</p></li></ol>`;
 function montrer() {
-  const { r } = suite, vus = new Set(r.pages.map(p => p.vendeur).filter(Boolean)), rang = (q, a, mot) => `<li><button data-a="${a}" data-v="${q.id}">${tete(q.vendeur)}<b>${e(q.nom)}</b><span>${mot}</span></button></li>`, pas = Object.keys(suite.pas).map(quete);
+  const { r, dit: [objets, soucis] } = suite, vus = new Set(r.pages.map(p => p.vendeur).filter(Boolean)), rang = (q, a, mot) => `<li><button data-a="${a}" data-v="${q.id}">${tete(q.vendeur)}<b>${e(q.nom)}</b><span>${mot}</span></button></li>`, pas = Object.keys(suite.pas).map(quete);
   const dit = [r.finies.length && pl(r.finies.length, "quête finie", "quêtes finies"), r.nouvelles.length && pl(r.nouvelles.length, "nouvelle quête", "nouvelles quêtes"), ...r.vendeurs.map(v => `${vendeur(v.id)} niveau ${v.a}`), r.niveau && `toi niveau ${r.niveau}`].filter(Boolean);
   ouvrir(`<div class="releve"><header>${ic("fait")}<div><h2>${dit.length ? "C'est à jour" : "Tout était déjà à jour"}</h2><p>${e(dit.join(", ") || `${pl(r.vues, "quête reconnue", "quêtes reconnues")}, rien n'a changé`)}</p></div></header>
-  ${r.suite ? `<p class="alerte">${ic("condition")}La liste de ${e(vendeur(r.suite))} continue plus bas. Descends en jeu et colle une deuxième capture.</p>` : ""}
-  ${r.reste ? `<p class="alerte">${ic("condition")}${r.reste.trou ? "Il manque une ligne entre deux captures. Colle celle du milieu et je finis le reste." : `${r.reste.vues} quêtes vues sur ${r.reste.sur} environ. Fais défiler en jeu et colle la suite.`}</p>` : ""}
+  ${objets ? `<p class="lis">${e(objets)}</p>` : ""}${soucis.map(x => `<p class="alerte">${ic("condition")}${e(x)}</p>`).join("")}
+  ${r.suite ? `<p class="alerte">${ic("condition")}La liste de ${e(vendeur(r.suite))} continue plus bas. Descends en jeu et reprends une photo.</p>` : ""}
+  ${r.reste ? `<p class="alerte">${ic("condition")}${r.reste.trou ? "Il manque une ligne entre deux photos. Montre celle du milieu et je finis le reste." : `${r.reste.vues} quêtes vues sur ${r.reste.sur} environ. Fais défiler en jeu et montre la suite.`}</p>` : ""}
   ${r.finies.length || pas.length ? `<h3>Finies<small>Touche celle qui ne l'est pas</small></h3><ul class="lignes-releve">${r.finies.map(q => rang(q, "pas-encore", "Finie")).join("")}${pas.map(q => rang(q, "pas-encore", "Pas encore").replace("<li>", `<li class="non">`)).join("")}</ul>` : ""}
   ${r.nouvelles.length ? `<h3>Nouvelles</h3><ul class="lignes-releve neuves">${r.nouvelles.map(q => rang(q, "voir-quete", "Voir")).join("")}</ul>` : ""}
-  ${vus.size ? `<h3>Les vendeurs déjà lus</h3><ul class="lus">${donneurs().map(id => `<li class="${vus.has(id) ? "ok" : ""}">${tete(id)}<b>${e(vendeur(id))}</b>${vus.has(id) ? ic("fait") : ""}</li>`).join("")}</ul>${vus.size < donneurs().length ? `<p class="lis">Colle les autres à la suite, ils s'ajoutent. Un vendeur où rien n'a changé peut attendre.</p>` : ""}` : ""}
+  ${vus.size ? `<h3>Les vendeurs déjà lus</h3><ul class="lus">${donneurs().map(id => `<li class="${vus.has(id) ? "ok" : ""}">${tete(id)}<b>${e(vendeur(id))}</b>${vus.has(id) ? ic("fait") : ""}</li>`).join("")}</ul>${vus.size < donneurs().length ? `<p class="lis">Montre les autres à la suite, ils s'ajoutent. Un vendeur où rien n'a changé peut attendre.</p>` : ""}` : ""}
   <div class="gestes"><button class="grand" data-a="fermer">Parfait</button><button class="lien" data-a="releve-annuler">Tout annuler</button></div></div>`);
 }
+// Le seul bouton : il prend la photo que tu viens de copier. Rien à lire ? Il dit comment faire.
+async function mettreAJour() {
+  try { for (const x of await navigator.clipboard.read()) { const t = x.types.find(t => t.startsWith("image/")); if (t) return void recevoir([await x.getType(t)]); } } catch { /* le navigateur refuse : le mode d'emploi suffit */ }
+  ouvrir(`<div class="lit-capture"><h2>Mets ton coffre ou tes quêtes à jour</h2><ol class="mode-capture"><li><b>1</b><p>En jeu, ouvre ton coffre ou <b>Tasks</b></p></li><li><b>2</b><p>Appuie sur <kbd>Impr. écran</kbd></p></li><li><b>3</b><p>Ici, <kbd>Ctrl</kbd> <kbd>V</kbd> et je trie. Autant de photos que tu veux</p></li></ol><p class="lis">Pour tes quêtes, laisse « Show completed » décoché.</p>${window.captures ? `<button class="bascule" data-a="captures-seules" role="switch" aria-checked="${seules()}"><i></i><p><b>Lire mes captures toutes seules</b><span>Rien à coller. L'app regarde seulement les images que tu copies, et ne les garde pas.</span></p></button>` : ""}<div class="gestes"><button class="grand" data-a="fermer">D'accord</button><button class="doux" data-a="choisir-image">Choisir une image</button></div></div>`);
+}
 export const actions = {
-  "finir-vite": finirVite, finie: finirVite, monter, "capture-coffre": () => { const f = S.derniere; fermer(); if (f) lireCoffre(f); },
-  "pas-encore": v => { if (suite.pas[v]) delete suite.pas[v]; else suite.pas[v] = 1; appliquer(); rendre(); montrer(); }, "releve-annuler": () => { const a = suite.avant; suite = null; remettre(a); },
-  "coller-quetes": async () => { try { for (const x of await navigator.clipboard.read()) { const t = x.types.find(t => t.startsWith("image/")); if (t) return lireCaptures([await x.getType(t)]); } } catch { /* le navigateur refuse : le mode d'emploi suffit */ } ouvrir(`<div class="lit-capture"><h2>Mets tes quêtes à jour</h2>${mode()}${window.captures ? `<button class="bascule" data-a="captures-seules" role="switch" aria-checked="${seules()}"><i></i><p><b>Lire mes captures toutes seules</b><span>Tes quêtes ou ton coffre : tu prends la capture en jeu, l'app la lit sans que tu colles rien. Elle regarde seulement les images que tu copies, et ne les garde pas.</span></p></button>` : ""}<div class="gestes"><button class="grand" data-a="fermer">D'accord</button></div></div>`); },
+  "finir-vite": finirVite, finie: finirVite, monter,
+  "pas-encore": v => { if (suite.pas[v]) delete suite.pas[v]; else suite.pas[v] = 1; appliquer(); rendre(); montrer(); }, "releve-annuler": () => { const s = suite; suite = null; poserCles(s.avant, s.cles); if (s.coffre) S.etat.coffre = s.coffre; S.route = null; maj(); fermer(); rendre(); },
+  "mettre-a-jour": mettreAJour,
   "captures-seules": (v, b) => { S.etat.capturesSeules = !seules(); b.setAttribute("aria-checked", S.etat.capturesSeules); maj(); suivre(); },
 };
 const seules = () => S.etat.capturesSeules !== false;
-export const suivre = () => window.captures?.suivre(seules()).catch(() => dire(`<p><b>Je ne vois pas tes captures</b><span>Colle-les avec Ctrl + V en attendant</span></p>`));
-let recues = 0; // tu vois tout de suite que ta photo est prise, même si trois autres attendent
-window.captures?.ecouter((x, plein) => { recues++; const n = recues + enAttente(); if (plein) dire(`<p><b>Photo reçue</b><span>${n > 1 ? `${n} à lire` : "Je la lis"}</span></p>`); lireCaptures([new Blob([x], { type: "image/png" })], true, plein).finally(() => recues--); });
+export const suivre = () => window.captures?.suivre(seules()).catch(() => dire(`<p><b>Je ne vois pas tes captures</b><span>Touche « Mettre à jour » en attendant</span></p>`));
+window.captures?.ecouter((x, plein) => recevoir([new Blob([x], { type: "image/png" })], { plein, discret: !plein }));

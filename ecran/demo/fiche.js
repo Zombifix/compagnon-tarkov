@@ -8,10 +8,10 @@ const fini = (q, o) => S.an.statut[q.id] === "faite" || !!S.etat.objectifs[o.id]
 const reste = q => q.objectifs.filter(o => !fini(q, o)), etapeDe = q => q.objectifs.find(o => o.id === S.etapeVue) || reste(q).find(o => !o.opt) || reste(q)[0];
 const sortie = o => o.type === "extract" && o.sortie ? o.cartes.map(carte).filter(Boolean).flatMap(c => c.sorties.filter(s => s.x != null && norme(s.brut) === norme(o.sortie)).map(s => ({ carte: c.id, x: s.x, y: s.y, z: s.z, nom: s.nom }))) : [];
 const norme = s => String(s).toLowerCase().replace(/[_ ]/g, "").replace(/o$/, "0");
-const lieuxDe = o => !o.lieux.length ? sortie(o) : o.lieux.some(l => connue(carte(l.carte) || {})) ? o.lieux.filter(l => connue(carte(l.carte) || {})) : o.lieux.filter(l => carte(l.carte));
+export const lieuxDe = o => !o.lieux.length ? sortie(o) : o.lieux.some(l => connue(carte(l.carte) || {})) ? o.lieux.filter(l => connue(carte(l.carte) || {})) : o.lieux.filter(l => carte(l.carte));
 const lieuDe = o => { const l = lieuxDe(o); return l[S.endroit] || l[0]; };
 // « Dorms, 2e étage » : le bâtiment puis l'étage. Dehors, le nom du coin suffit.
-const place = l => { const c = carte(l.carte), et = C.etageDe(c, l); return [l.nom || C.nomLieu(c, l) || c.nom, et].filter(Boolean).join(", "); };
+export const place = l => { const c = carte(l.carte), et = C.etageDe(c, l); return [l.nom || C.nomLieu(c, l) || c.nom, et].filter(Boolean).join(", "); };
 const oui = o => { const l = lieuDe(o), c = l ? [carte(l.carte)] : o.cartes.length <= 2 ? o.cartes.map(carte).filter(Boolean) : []; return HORS.has(o.type) ? "" : c.map(court).join(" ou ") || "N'importe quelle carte"; };
 const ordre = ["premier", "deuxième", "troisième", "quatrième", "cinquième"], ANGLAIS = { "1er étage": "2nd floor", "2e étage": "3rd floor", "3e étage": "4th floor", "4e étage": "5th floor" };
 // L'étage est déjà dit : la consigne ne le répète pas.
@@ -34,7 +34,7 @@ export function planches(q, o, lieu) {
 }
 export function montrerPhoto(q, o, lieu) { const l = o ? vuesDe(q, o, lieu) : [], n = l[S.vuePhoto] ? S.vuePhoto : 0, b = $(".photo-etape"); if (b && l[n].nom) Volet.poserPhoto(b, q.wiki + "#Guide", [l[n], ...l.filter((_, i) => i !== n)].map(x => x.nom), () => actions["photos-etape"](`${q.id}|${o.id}`)); }
 export const remettre = () => { if (S.page === "raid") return Guide.photo(); const q = quete(S.quete); if (q && S.page === "quetes" && S.sous.quetes === "faire" && $(".photo-etape")) montrerPhoto(q, etapeDe(q)); }; // une fenêtre vient de se fermer : la photo reprend sa place
-let bientot; if (Volet.present) document.addEventListener("pointerover", ev => { const q = quete(ev.target.closest?.('[data-a="voir-quete"],[data-a="surligner"]')?.dataset.v); clearTimeout(bientot); if (q?.wiki) bientot = setTimeout(() => Volet.preparer(q.wiki + "#Guide", photosIci(q, carte()).map(nomImage)), 150); }); // la page du wiki se prépare dès que tu vises une quête
+let bientot; if (Volet.present) document.addEventListener("pointerover", ev => { if (!S.jeu) return; const q = quete(ev.target.closest?.('[data-a="voir-quete"],[data-a="surligner"]')?.dataset.v); clearTimeout(bientot); if (q?.wiki) bientot = setTimeout(() => Volet.preparer(q.wiki + "#Guide", photosIci(q, carte()).map(nomImage)), 150); }); // la page du wiki se prépare dès que tu vises une quête
 function etape(q, o, i, vue) {
   const f = fini(q, o), la = o === vue, l = lieuDe(o), n = lieuxDe(o).length, c = l && carte(l.carte), photos = c && !l.nom ? photosIci(q, c).length : 0;
   return `<li class="${f ? "faite" : ""} ${la ? "la" : ""}"><button class="tete-etape" data-a="etape-vue" data-v="${o.id}" aria-expanded="${la}"><i>${f ? li("ok") : i + 1}</i><span><small>${e([oui(o), l && !la ? C.nomLieu(c, l) : "", o.opt ? "facultatif" : ""].filter(Boolean).join(", ") || `Chez ${vendeur(q.vendeur)}`)}</small><b>${e(geste(o))}</b></span></button>
@@ -45,13 +45,13 @@ function etape(q, o, i, vue) {
 }
 
 // ---------- À droite : l'endroit ----------
-function pile(c, l) { // à quel étage monter, d'un coup d'œil
+export function pile(c, l) { // à quel étage monter, d'un coup d'œil
   const t = C.etages(c, l), nom = C.etageDe(c, l) || "Rez-de-chaussée"; if (!t.length) return "";
   return `<ol class="pile" aria-label="Étage">${t.map(x => `<li class="${x.nom === nom ? "la" : ""}">${e(x.nom)}${x.nom === nom && ANGLAIS[nom] ? `<small>${ANGLAIS[nom]} en anglais</small>` : ""}</li>`).join("")}</ol>`;
 }
-function mini(c, l) { // où c'est sur la carte entière ; un clic l'ouvre en grand
+export function mini(c, l, autres = []) { // où c'est sur la carte entière ; un clic l'ouvre en grand
   const d = dimensions(c.id), [x, y] = ou(c.id, l), k = Math.min(34 / d.l, 24 / d.h);
-  return `<button class="mini-carte" data-a="sur-carte" data-v="${c.id}" aria-label="Voir sur la carte de ${e(c.nom)}" style="width:${d.l * k}rem;height:${d.h * k}rem;background-image:url(${fichier(c.id, 1)})"><i style="left:${x / d.l * 100}%;top:${y / d.h * 100}%"></i><span>${e(court(c))}</span></button>`;
+  return `<button class="mini-carte" data-a="sur-carte" data-v="${c.id}" aria-label="Voir sur la carte de ${e(c.nom)}" style="width:${d.l * k}rem;height:${d.h * k}rem;background-image:url(${fichier(c.id, 1)})">${autres.map(p => ou(c.id, p)).map(([x, y]) => `<i class="autre" style="left:${x / d.l * 100}%;top:${y / d.h * 100}%"></i>`).join("")}<i style="left:${x / d.l * 100}%;top:${y / d.h * 100}%"></i><span>${e(court(c))}</span></button>`;
 }
 function scene(q, o) {
   if (!o) return `<div class="sans-lieu"><h2>Tout est fait, va voir ${e(vendeur(q.vendeur))}</h2><p>Récupère ta récompense dans le jeu.</p></div>`;
@@ -62,10 +62,10 @@ function scene(q, o) {
   const cs = HORS.has(o.type) ? [] : o.cartes.map(carte).filter(c => c && connue(c)).slice(0, 4); return `<div class="sans-lieu simple">${cs.length ? `<h2>${cs.length > 1 ? "Au choix" : "N'importe où sur " + e(cs[0].nom)}</h2><ul class="cartes-etape">${cs.map(c => `<li style="background-image:url(${fichier(c.id)})"><b>${e(c.nom)}</b></li>`).join("")}</ul>` : `<span class="grand-signe">${o.type === "buildWeapon" && o.objets[0] ? obj(o.objets[0]) : o.type === "shoot" || o.type === "extract" ? image(o) : tete(q.vendeur)}</span><h2>${e(HORS.has(o.type) ? `Chez ${vendeur(q.vendeur)}` : "N'importe où")}</h2><p>${e(geste(o))}</p>`}</div>`;
 }
 // Le plan de l'étage remplace la vue du ciel dès qu'il est prêt, avec les portes à clé pour se repérer.
-async function entrer(o) {
-  const l = o && lieuDe(o); if (!l) return; const c = carte(l.carte), boite = $("[data-lieu]"), r = await interieur(c, l, METRES, L / H); if (!boite?.isConnected) return; if (!r) { if (C.etageDe(c, l)) $(".fiche-quete").classList.add("sans-plan"); return; }
+export async function entrer(o) {
+  const l = o && lieuDe(o); if (!l) return; const c = carte(l.carte), boite = $("[data-lieu]"), r = await interieur(c, l, METRES, L / H); if (!boite?.isConnected) return; if (!r) { if (C.etageDe(c, l)) boite.parentNode.classList.add("sans-plan"); return; }
   const va = C.dansCadre(c, l, r.metres, L / H), et = C.etageDe(c, l), vus = [], portes = c.serrures.filter(s => C.etageDe(c, s) === et && S.jeu.objets[s.cle]).sort((a, b) => o.cles.flat().includes(b.cle) - o.cles.flat().includes(a.cle) || C.dist(a, l) - C.dist(b, l)).flatMap(s => { const [x, y] = va(s); if (x < 4 || x > 96 || y < 5 || y > 95 || vus.some(([a, b]) => Math.abs(a - x) < 11 && Math.abs(b - y) < 4.5) || Math.hypot(x - 50, (y - 50) * H / L) < 5) return []; vus.push([x, y]); return [`<span class="porte ${o.cles.flat().includes(s.cle) ? "la" : ""}" style="left:${x}%;top:${y}%">${ic("cle")}${e(objet(s.cle).c)}</span>`]; });
-  boite.insertAdjacentHTML("beforeend", `<div class="dedans"><img src="${r.url}" style="${r.style || ""}" alt="Plan de l'étage">${portes.join("")}<i class="cible"></i></div>`); if (!r.style) $(".fiche-quete").classList.add("a-plan");
+  boite.insertAdjacentHTML("beforeend", `<div class="dedans"><img src="${r.url}" style="${r.style || ""}" alt="Plan de l'étage">${portes.join("")}<i class="cible"></i></div>`); if (!r.style) boite.parentNode.classList.add("a-plan");
 }
 
 export function ficheQuete(p) {
