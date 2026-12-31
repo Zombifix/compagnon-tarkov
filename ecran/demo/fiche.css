@@ -1,0 +1,67 @@
+/* La fiche d'une quête : les étapes à gauche, l'endroit exact à droite. */
+#page.s-faire{inset:0;display:block}
+.fiche-quete{position:absolute;inset:14.6rem 0 0;display:grid;grid-template-columns:68rem minmax(0,1fr);background:#11130f}
+.cote-etapes{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0;padding:2.4rem 0 0 4.8rem;z-index:2}
+.cote-etapes>header{display:flex;align-items:center;gap:1.8rem;padding:0 2.4rem 2rem 0}.cote-etapes>header .tete{width:8rem;height:8rem;object-fit:cover;flex:none}
+#page .cote-etapes h1{margin:0;font-size:4.4rem;line-height:1.05;letter-spacing:-.02em;text-wrap:balance}.cote-etapes header p{margin:.5rem 0 0;color:var(--doux);font-size:1.95rem;line-height:1.25}
+.defile-etapes{overflow:hidden auto;scrollbar-width:thin;padding:0 2.4rem 3rem 0;mask-image:linear-gradient(#000 calc(100% - 3rem),transparent)}
+
+/* Un fil relie les étapes ; celle que tu regardes s'ouvre. */
+.etapes{margin:0;padding:0;list-style:none}.etapes>li{position:relative;display:block;padding:0 0 .6rem;margin:0}
+.etapes>li:not(:last-child):before{content:"";position:absolute;left:2.1rem;top:4.8rem;bottom:-.8rem;width:.2rem;background:#d6caaa3d}
+.tete-etape{display:grid;grid-template-columns:4.4rem minmax(0,1fr);gap:1.8rem;align-items:start;width:100%;padding:.8rem 0;text-align:left}
+.tete-etape>i{position:relative;z-index:1;display:grid;place-items:center;width:4.4rem;height:4.4rem;border-radius:50%;background:#11130f;box-shadow:inset 0 0 0 .2rem #d6caaa8c;font-size:2.2rem;font-weight:bold;line-height:1;transition:background-color .15s,color .15s}
+.tete-etape small{display:block;color:var(--doux);font-size:1.75rem;line-height:1.2}.tete-etape b{display:block;margin-top:.2rem;font-size:2.2rem;font-weight:600;line-height:1.2;color:#d5d3ca;text-wrap:balance}
+.la>.tete-etape>i{background:var(--jaune);box-shadow:none;color:#15130c}.la>.tete-etape b{font-size:2.7rem;color:var(--os)}.la>.tete-etape small{color:var(--jaune)}
+.faite>.tete-etape>i{color:var(--vert);box-shadow:inset 0 0 0 .2rem var(--vert)}.faite>.tete-etape .i{width:2.4rem;height:2.4rem;stroke-width:3}.faite:not(.la)>.tete-etape b{color:var(--doux);font-weight:400}
+.corps-etape{display:grid;grid-template-columns:minmax(0,1fr);gap:1.4rem;padding:.4rem 0 2.6rem 6.2rem}
+.corps-etape p{margin:0;line-height:1.35}.ou-etape{display:flex;gap:1rem;font-size:2rem;color:#d5d3ca}.ou-etape .i{flex:none;width:2.6rem;height:2.6rem;color:var(--jaune)}.ou-etape b{display:block;color:var(--os)}
+.mot-etape{color:var(--doux);font-size:1.9rem;text-wrap:pretty}
+.pris{--ton:var(--jaune);display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:1.4rem;padding:.6rem 1.4rem .6rem .8rem;text-align:left;line-height:1.25;background:color-mix(in srgb,var(--ton) 9%,transparent);box-shadow:inset .3rem 0 var(--ton)}
+.pris.ok{--ton:var(--vert)}.pris.manque{--ton:var(--rouge)}.pris u{display:block;width:6rem;height:6rem;padding:.4rem;background:var(--case)}.pris .obj{width:100%;height:100%;object-fit:contain;filter:brightness(1.3)}
+.pris b{display:block;font-size:2rem;font-weight:600}.pris small{color:var(--ton);font-size:1.75rem}
+.endroits{display:flex;align-items:center;gap:.6rem;font-size:1.85rem;color:var(--doux)}.endroits span{margin-right:.8rem}.endroits button{width:4.4rem;height:4.4rem;text-align:center;background:var(--case)}.endroits [aria-pressed=true]{background:var(--jaune);color:#15130c;font-weight:bold}
+.gestes-etape{display:flex;flex-wrap:wrap;gap:1rem}.gestes-etape .doux{height:5.2rem;padding:0 2rem;font-size:1.85rem}.gestes-etape .i{width:2.2rem;height:2.2rem;margin-right:.8rem}
+.pas-ouverte{margin:0 0 1.6rem;padding:1.2rem 1.6rem;background:#eabb7314;box-shadow:inset .3rem 0 var(--jaune);font-size:1.9rem;line-height:1.35}.pas-ouverte b{display:block;color:var(--jaune)}
+.gains{margin-top:2rem;padding-top:1.8rem;border-top:1px solid var(--trait)}#page .gains h3{margin:0 0 1rem}.gains summary{padding:1.2rem 0 .4rem;font-size:1.9rem;color:var(--jaune);cursor:pointer}.gains details h3{display:none}
+.cote-etapes>footer{display:flex;flex-wrap:wrap;align-items:center;gap:1.2rem;padding:1.6rem 2.4rem 2.4rem 0;border-top:var(--bord)}.cote-etapes>footer :is(.grand,.doux){height:6.4rem;margin:0;font-size:2rem;white-space:nowrap}.cote-etapes>footer .autre summary{padding:1rem 0;color:var(--doux);font-size:1.85rem;cursor:pointer}
+.cote-etapes .autre{position:relative}.cote-etapes .autre>div{position:absolute;right:0;top:auto;bottom:5.4rem;display:grid;width:34rem;padding:.8rem;background:#23261f;box-shadow:0 1rem 4rem #000a,inset 0 0 0 1px var(--trait)}.cote-etapes .autre>div>*{padding:1.2rem 1.4rem;font-size:1.85rem;text-align:left;color:var(--os)}
+
+/* L'endroit */
+.scene-etape{position:relative;min-width:0;overflow:hidden;background:#12140f;border-left:1px solid var(--trait)}
+.monde-etape{position:absolute;left:50%;top:50%;width:128rem;height:96rem;translate:-50% -50%}.monde-etape>*{position:absolute;inset:0}
+.dedans{background:#12140f;transition:opacity .22s var(--sortie);@starting-style{opacity:0}}.dedans img{display:block;width:100%;height:100%}
+.cible{position:absolute;left:50%;top:50%;width:5.6rem;height:5.6rem;translate:-50% -50%;border-radius:50%;border:.4rem solid var(--jaune);box-shadow:0 0 0 .3rem #0b0c08b0,inset 0 0 0 .3rem #0b0c08b0}.cible:after{content:"";position:absolute;inset:0;margin:auto;width:1.4rem;height:1.4rem;border-radius:50%;background:var(--jaune)}
+.porte{position:absolute;translate:-50% -50%;padding:.2rem .8rem;background:#0d0e0be0;color:#c9c6ba;font-size:1.7rem;white-space:nowrap}.porte.la{background:var(--jaune);color:#15130c;font-weight:bold}
+.titre-lieu{position:absolute;left:0;right:0;top:0;display:flex;align-items:flex-start;justify-content:space-between;gap:3rem;padding:2.8rem 4.8rem 8rem 3.6rem;background:linear-gradient(#11130ff2 30%,#11130f00);pointer-events:none}
+#page .titre-lieu h2{margin:0;font-size:3.8rem;line-height:1.1;color:var(--os)}
+.pile{display:grid;gap:.4rem;margin:0;padding:0;list-style:none;text-align:right}.pile li{display:block;margin:0;min-width:22rem;padding:.7rem 1.4rem;background:#1f221ce0;color:#a5a398;font-size:1.8rem;line-height:1.2}.pile .la{background:var(--jaune);color:#15130c;font-weight:bold;font-size:2.1rem}.pile small{display:block;font-weight:400;font-size:1.6rem}
+.mini-carte{position:absolute;left:3.6rem;bottom:3.6rem;background:#0f110d center/100% 100%;box-shadow:0 0 0 1px #d6caaa66,0 1rem 3rem #000a}.mini-carte i{position:absolute;width:1.8rem;height:1.8rem;translate:-50% -50%;border-radius:50%;background:var(--jaune);box-shadow:0 0 0 .35rem #15150e}.mini-carte span{position:absolute;left:1rem;bottom:.6rem;font-size:1.8rem;font-weight:600;text-shadow:0 0 .5rem #000,0 0 .3rem #000}
+.sans-lieu{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:1.4rem;padding:5rem 8rem;text-align:center;overflow:auto}#page .sans-lieu>h2{margin:0;font-size:4rem;color:var(--os);text-wrap:balance}.sans-lieu>p{margin:0;color:var(--doux);font-size:2.2rem}
+.grand-signe{display:block;width:14rem;height:14rem;color:var(--jaune)}.grand-signe>*{width:100%;height:100%;object-fit:contain}
+.sans-lieu:is(.besoins,.coins){text-align:left;justify-items:stretch;grid-template-columns:minmax(0,72rem);place-content:center}
+.besoins .besoin header{display:flex;align-items:center;gap:2rem}.besoins .besoin header>.obj{width:14rem;height:14rem}.besoins .besoin header b{font-size:3rem}.besoins .besoin header span{font-size:2.1rem}
+#page .coins h3{font-size:2.4rem}.coins .ou-ca.petit b{font-size:2.6rem}.coins .ou-ca.petit span{font-size:1.9rem}
+.cartes-etape{display:grid;grid-template-columns:repeat(auto-fit,minmax(30rem,1fr));gap:1.2rem;width:90rem;max-width:100%;padding:0;margin:0}.cartes-etape li{position:relative;display:block;height:22rem;margin:0;background:center/cover}.cartes-etape li:only-child{height:44rem;background-size:contain;background-repeat:no-repeat}.cartes-etape b{position:absolute;left:1.4rem;bottom:1rem;font-size:2.2rem;text-shadow:0 0 .6rem #000}.cartes-etape li:only-child b{display:none}
+@media(hover:hover) and (pointer:fine){.tete-etape:hover b{color:var(--jaune)}.pris:hover{background:color-mix(in srgb,var(--ton) 20%,transparent)}.mini-carte:hover{box-shadow:0 0 0 .2rem var(--jaune)}.endroits button:not([aria-pressed=true]):hover,.cote-etapes .autre>div>*:hover{background:#eabb7324}}
+@media(prefers-reduced-motion:reduce){.dedans{transition:none}}
+@media(max-width:740px) and (orientation:portrait){
+ .fiche-quete{inset:20rem 0 0;display:flex;flex-direction:column;overflow:hidden auto}
+ .cote-etapes{display:contents}.cote-etapes>header{order:0;padding:2rem}.scene-etape{order:1;flex:none;height:62rem;border:0}.defile-etapes{order:2;flex:none;overflow:visible;mask-image:none;padding:2.4rem 2rem}.cote-etapes>footer{order:3;position:sticky;bottom:0;margin-top:auto;padding:1.4rem 2rem 2rem;background:#11130f;z-index:3}
+ .titre-lieu{padding:1.6rem 2rem 6rem}.mini-carte{left:2rem;bottom:2rem;scale:.7;transform-origin:left bottom;transform:none}.sans-lieu{padding:2rem}
+}
+.porte{display:flex;align-items:center;gap:.6rem}.porte .ic{width:1.6rem;height:1.6rem}
+.legende{position:absolute;right:4.8rem;bottom:3.4rem;display:none;align-items:center;gap:.8rem;margin:0;padding:.8rem 1.4rem;background:#0f110dd9;font-size:1.7rem;color:#c9c6ba}.a-plan .legende{display:flex}.legende i{width:1.8rem;height:1.8rem;background:#c9a05c}.legende i.clos{margin-left:1.4rem;background:#2d3027;box-shadow:inset 0 0 0 1px #d6caaa66}
+@media(max-width:740px) and (orientation:portrait){.a-plan .legende{display:none}}
+.a-plan .legende.manque{display:none}.sans-plan .legende.manque{display:flex;color:var(--jaune)}
+.dedans img[style*=left]{position:absolute;max-width:none}
+.sans-lieu.coins{grid-template-columns:minmax(0,90rem)}.coins .ou-ca.petit button{height:20rem}.coins .ou-ca.petit li:only-child button{height:40rem}
+.ou-etape .ic{flex:none;width:2.4rem;height:2.4rem;color:var(--jaune)}
+@media(max-width:740px) and (orientation:portrait){
+ body:has(.s-faire){min-width:0;height:100dvh;min-height:108rem}
+ body:has(.s-faire) #haut{height:14rem;padding:0 2rem;display:flex;align-items:start;justify-content:space-between}
+ body:has(.s-faire) #pages.onglets{top:14rem;white-space:nowrap;overflow:auto;max-width:100%}
+}
+/* La photo du wiki, sous l'étape */
+.photo-etape{margin:0}.photo-etape .page-wiki{display:grid;place-content:stretch;place-items:center;aspect-ratio:1.95;background:#0d0e0b;color:var(--doux);font-size:1.8rem}.photo-etape .page-wiki>button,.photo-etape img{display:block;width:100%;height:100%;object-fit:contain}
+.photo-etape figcaption{display:flex;align-items:center;justify-content:space-between;gap:1.6rem;margin-top:.8rem;color:var(--doux);font-size:1.75rem;line-height:1.3}.photo-etape .endroits{flex:none;font-variant-numeric:tabular-nums}.photo-etape .endroits span{margin:0}.photo-etape .endroits button{width:3.8rem;height:3.8rem}

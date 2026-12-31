@@ -1,0 +1,19 @@
+{
+  "name": "tarkov-compagnon",
+  "version": "0.1.0",
+  "description": "Compagnon Tarkov sur le second écran : routes de quêtes, clés, boss, sorties. Ne lit rien dans le jeu.",
+  "private": true,
+  "type": "module",
+  "main": "demarrage.mjs",
+  "depot": "Zombifix/compagnon-tarkov",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test.mjs"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2"
+  },
+  "allowScripts": {
+    "electron@45.8.2": true
+  }
+}

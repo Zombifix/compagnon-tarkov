@@ -1,0 +1,196 @@
+{
+ "releve": "27/12/2026",
+ "sorties": {
+  "customs": [
+   ["ex_customs_pmc_trailerpark", "Trailer Park", "cond", "1 GPS", "Il faut un GPS sur toi, il est gardé à la sortie"],
+   ["ex_customs_pmc_zb1011", "ZB-1011", "tard", "Ouvre plus tard", "Ouverte seulement en milieu de raid"],
+   ["ex_customs_pmc_zb1013", "ZB-1013", "cond", "Courant + clé", "Lève le levier de l'entrepôt 4, puis ouvre avec la clé ZB-1013"],
+   ["ex_customs_pmc_rail_milbase", "Railroad to Reserve", "cond", "Seul, après 10 min", "Seulement si tu es seul, et après 10 minutes de raid"],
+   ["ex_customs_pmc_crossroads", "UN Checkpoint", "untar", "UNTAR", ""],
+   ["ex_customs_pmc_auto_UN", "UN Dorms V-Ex", "untar", "UNTAR, 150 €", "150 € pour le conducteur"],
+   ["ex_customs_pmc_flare", "Railroad Passage", "cond", "Fusée verte", "Tire une fusée verte bien haut depuis la zone de sortie"]
+  ],
+  "woods": [
+   ["Outskirts", "Outskirts", "cond", "1 GPS", "Il faut un GPS sur toi, il est gardé à la sortie"],
+   ["UN Roadblock", "UN Roadblock South", "untar", "UNTAR", ""],
+   ["South V-Ex_UN", "UN Bridge V-Ex", "untar", "UNTAR, en euros", "Prévois des euros pour le conducteur"],
+   ["ZB-016", "ZB-016", "tard", "Ouvre plus tard", "Ouverte seulement en milieu de raid"],
+   ["RUAF Gate", "RUAF Gate", "tard", "Ouvre plus tard", "Ouverte en milieu de raid, sans doute seulement si tu es seul"],
+   ["woods_secret_minefield", "Railway Bridge to Tarkov", "cond", "À vérifier", "La règle de cette saison n'est pas confirmée : garde une autre sortie en tête"],
+   ["wood_sniper_exit", "Power Line Passage", "cond", "Fusée verte", "Tire une fusée verte bien haut depuis la zone de sortie"]
+  ],
+  "interchange": [
+   ["ex_interchange_pmc_southwest", "Roadside Pipeline", "cond", "Seul, sans sac", "Seulement si tu es seul et sans sac à dos"],
+   ["ex_interchange_pmc_railway", "Railway Exfil", "cond", "Après 15 min", "Ouverte après 15 minutes de raid"],
+   ["ex_interchange_pmc_saferoom", "Saferoom Exfil", "cond", "Courant + carte", "Mets le courant, tire la chasse au Burger Spot, passe la carte Object 11SR, puis referme la porte de l'intérieur"],
+   ["ex_interchange_pmc_emercom", "UN Checkpoint", "untar", "UNTAR", ""],
+   ["ex_interchange_pmc_auto_UN", "UN Power Station V-Ex", "untar", "UNTAR, 150 €", "150 € pour le conducteur"],
+   ["ex_interchange_pmc_sniper", "Path to River", "cond", "Fusée verte", "Tire une fusée verte bien haut depuis la zone de sortie"]
+  ],
+  "ground-zero": [
+   ["ex_groundzero_pmc_underground_vent", "Meat Truck Hatch", "cond", "Sans sac à dos", "Sans sac à dos, sans doute seulement si tu es seul"],
+   ["Nakatani_stairs_free_exit", "Nakatani Basement Stairs", "cond", "Endurance 5", "Ta compétence Endurance doit être au niveau 5"],
+   ["Unity_free_exit", "Emercom Checkpoint", "cond", "Après 15 min", "Ouverte après 15 minutes de raid"],
+   ["Sandbox_VExit_UN", "UN Police Cordon V-Ex", "untar", "UNTAR, 100 €", "100 € pour le conducteur"],
+   ["Sniper_exit", "Mira Ave", "cond", "Fusée verte", "Tire une fusée verte bien haut. Un corps de Scav contre le bus jaune en porte une à chaque raid"]
+  ],
+  "shoreline": [
+   ["Tunnel", "Tunnel", "cond", "Intellect 7", "Ta compétence Intellect doit être au niveau 7"],
+   ["Road_at_railbridge", "Railway Bridge", "cond", "Après 10 min", "Ouverte après 10 minutes de raid, sans doute seulement si tu es seul"],
+   ["Lighthouse_pass", "Path to Lighthouse", "ouverte", "", ""],
+   ["Pier Boat", "Pier Boat", "tard", "Ouvre plus tard", "Ouverte seulement en milieu de raid"],
+   ["RedRebel_alp", "Climber's Trail", "cond", "Piolet + corde", "Piolet Red Rebel, paracorde, et pas de gilet pare-balles"],
+   ["CCP Temporary", "UN Checkpoint", "untar", "UNTAR", ""],
+   ["Shorl_V-Ex_UN", "UN Road to North V-Ex", "untar", "UNTAR, en euros", "Prévois des euros pour le conducteur"]
+  ],
+  "streets-of-tarkov": [
+   ["E2", "Sewer River", "cond", "Sans sac à dos", "Sans sac à dos"],
+   ["E1", "Stylobate Elevator", "tard", "Ouvre plus tard", "Ouverte seulement en milieu de raid"],
+   ["E4", "Crash Site", "tard", "Ouvre plus tard", "Ouverte seulement en milieu de raid"],
+   ["E9_sniper", "Klimov Street", "cond", "Fusée verte", "Tire une fusée verte bien haut depuis la zone de sortie"],
+   ["E7", "UN Expo Checkpoint", "untar", "UNTAR", ""],
+   ["E7_car_UN", "UN Primorsky V-Ex", "untar", "UNTAR, en euros", "Prévois des euros pour le conducteur"]
+  ],
+  "lighthouse": [
+   ["Shorl_free_vent", "Passage to Shoreline", "cond", "Sans sac à dos", "Sans sac à dos"],
+   ["Alpinist_light", "Mountain Pass", "cond", "Piolet + corde", "Piolet Red Rebel, paracorde, et pas de gilet pare-balles"],
+   ["Coastal_South_Road", "Southern Road", "tard", "Ouvre plus tard", "Ouverte seulement en milieu de raid"],
+   ["EXFIL_Train", "Armored Train", "tard", "Ouvre plus tard", "Le train arrive en milieu de raid"],
+   ["Nothern_Checkpoint", "UN Checkpoint North", "untar", "UNTAR", ""],
+   ["V-Ex_light_UN", "UN Lighthouse V-Ex", "untar", "UNTAR, en euros", "Prévois des euros pour le conducteur"]
+  ]
+ },
+ "corrections": {"Playing the Market": {"ll": 1}, "Golden Swag": {"cles": ["593aa4be86f77457f56379f8"]}},
+ "quetes": [
+  {"id":"saison-cable","en":"[UNTAR Control] Lay the Cable","vendeur":"5935c25fb3acc3127c3d8cd9","xp":13000,"wiki":"https://escapefromtarkov.fandom.com/wiki/Lay_the_Cable","recomp":[90750,0,[["5d403f9186f7743cac3f229b",2],["544fb45d4bdc2dee738b4568",2]]],"objectifs": [
+    {"id":"cable-1","type":"plantItem","objets":["5c06779c86f77426e00dd782"],"auChoix":"N'importe quel petit objet d'électronique ou d'énergie : fils, condensateur, pile","fais":"Pose un objet d'électronique ou d'énergie","ou":"Sur les tables près du camion Ural, au transit vers Customs","carte":"interchange","x":280,"y":23,"z":435,"familles":["electronics","battery"]},
+    {"id":"cable-2","type":"plantItem","objets":["5c06779c86f77426e00dd782"],"auChoix":"N'importe quel petit objet d'électronique ou d'énergie : fils, condensateur, pile","fais":"Pose un objet d'électronique ou d'énergie","ou":"Dans la réserve du camp UNTAR, au coin sud-est d'OLI","carte":"interchange","x":-131,"y":21,"z":130,"familles":["electronics","battery"]},
+    {"id":"cable-3","type":"plantItem","objets":["5c06779c86f77426e00dd782"],"auChoix":"N'importe quel petit objet d'électronique ou d'énergie : fils, condensateur, pile","fais":"Pose un objet d'électronique ou d'énergie","ou":"Dans la cabane de la sortie UN Checkpoint, à l'est de Big Red","carte":"customs","x":-336,"y":2,"z":-86,"familles":["electronics","battery"]},
+    {"id":"cable-4","type":"plantItem","objets":["5c06779c86f77426e00dd782"],"auChoix":"N'importe quel petit objet d'électronique ou d'énergie : fils, condensateur, pile","fais":"Pose un objet d'électronique ou d'énergie","ou":"Dans la cabane du poste UNTAR, sur la colline au sud-ouest de New Gas","carte":"customs","x":404,"y":1,"z":31,"familles":["electronics","battery"]},
+    {"id":"cable-5","type":"dialogue","fais":"N'attaque aucun soldat UNTAR","ou":"Sinon la quête échoue","echoue":"N'attaque aucun soldat UNTAR"}
+  ]},
+  {"id":"saison-marche","en":"[UNTAR Control] Reshaping the Market","vendeur":"5935c25fb3acc3127c3d8cd9","xp":0,"wiki":"https://escapefromtarkov.fandom.com/wiki/Reshaping_the_Market","recomp":[0,0,[]],"ouvre":"Le marché entre joueurs, pour toute la saison","objectifs": [
+    {"id":"marche-1","type":"giveItem","objets":["5d1b371186f774253763a656"],"fais":"Donne un Expeditionary fuel tank plein","ou":"À Peacekeeper, 100 % de carburant"},
+    {"id":"marche-2","type":"giveItem","objets":["5d1b36a186f7742523398433"],"fais":"Donne un Metal fuel tank plein","ou":"À Peacekeeper, 100 % de carburant"}
+  ]},
+  {"id":"saison-in-and-out","en":"[UNTAR Control] In and Out","vendeur":"58330581ace78e27b8b10cee","xp":35000,"wiki":"https://escapefromtarkov.fandom.com/wiki/In_and_Out","avant":["saison-cable"],"recomp":[0,0,[]],"objectifs": [
+    {"id":"in-and-out-1","type":"plantItem","objets":["5d80cb3886f77440556dbf09","5d95d6fa86f77424484aa5e9"],"fais":"Cache une clé RB-PSP1 ou RB-PSP2","ou":"Dans les casiers, entre les entrepôts PSP","carte":"reserve"},
+    {"id":"in-and-out-2","type":"plantItem","objets":["5d80cb5686f77440545d1286","5d95d6be86f77424444eb3a7"],"fais":"Cache une clé RB-PSV1 ou RB-PSV2","ou":"Dans le chariot élévateur jaune, près de l'entrepôt PSV2","carte":"reserve"},
+    {"id":"in-and-out-3","type":"extract","fais":"Sors vivant par Exit to Woods","ou":"La sortie demande d'avoir trouvé la carte du champ de mines dans le même raid","carte":"reserve","sortie":"Exit to Woods"}
+  ]},
+  {"id":"saison-hydra","en":"[UNTAR Control] Decapitate the Hydra","vendeur":"5935c25fb3acc3127c3d8cd9","xp":35000,"wiki":"https://escapefromtarkov.fandom.com/wiki/Decapitate_the_Hydra","avant":["saison-cable"],"recomp":[0,0,[]],"ouvre":"AFAK et Surv12 en vente chez Peacekeeper","objectifs": [
+    {"id":"hydra-1","type":"shoot","fais":"Tue 3 boss","ou":"Ceux que tu veux, sur les cartes de ton choix","n":3}
+  ]},
+  {"id":"saison-failed-retreat","en":"The Guiding Hand - Failed Retreat","vendeur":"5c0647fdd443bc2504c2d371","xp":28000,"wiki":"https://escapefromtarkov.fandom.com/wiki/The_Guiding_Hand_-_Failed_Retreat","recomp":[275000,0,[["5d02778e86f774203e7dedbe",2]]],"objectifs": [
+    {"id":"failed-retreat-1","type":"visit","fais":"Repère le premier baraquement des gardes","ou":"Bâtiment de plain-pied marqué « B », après le dépôt, près de la gare. Entre jusqu'aux lits","carte":"reserve"},
+    {"id":"failed-retreat-2","type":"visit","fais":"Repère le deuxième baraquement des gardes","ou":"Juste à côté du premier, aussi de plain-pied","carte":"reserve"},
+    {"id":"failed-retreat-3","type":"visit","fais":"Repère le passage vers Woods","ou":"Trou dans les barbelés derrière le deuxième baraquement, panneau « sniper »","carte":"reserve"}
+  ]},
+  {"id":"saison-easy-money-pvp-1","en":"Easy Money - Part 1","vendeur":"58330581ace78e27b8b10cee","xp":3000,"rep":0,"wiki":"https://escapefromtarkov.fandom.com/wiki/Easy_Money_-_Part_1","avant":[],"recomp":[69750,0,[]],"objectifs": [
+    {"id":"saison-easy-money-pvp-1-1","type":"plantItem","fais":"Accroche l'affiche Bison vs Undertaker","ou":"Dans le bâtiment d'habitation de la base des Scavs","carte":"customs"}
+  ]},
+  {"id":"saison-balancing-1","en":"Balancing - Part 1","vendeur":"6617beeaa9cfa777ca915b7c","xp":5100,"rep":0.03,"wiki":"https://escapefromtarkov.fandom.com/wiki/Balancing_-_Part_1","avant":["saison-easy-money-pvp-1"],"recomp":[0,0,[["5d235b4d86f7742e017bc88a",45],["6398636bb483a550805be5e5",1],["6570aead4d84f81fd002a033",1]]],"objectifs": [
+    {"id":"saison-balancing-1-1","type":"shoot","fais":"Tue 5 Scavs avec un Steyr AUG","ou":"N'importe quelle carte, l'AUG A1 ou A3","n":5,"cibles":["Savage"],"arme":["62e7c4fba689e8c9c50dfc38","63171672192e68c5460cebc5","6718817435e3cfd9550d2c27"]}
+  ]},
+  {"id":"ref-balancing-2","en":"Balancing - Part 2","vendeur":"6617beeaa9cfa777ca915b7c","xp":7000,"rep":0.03,"wiki":"https://escapefromtarkov.fandom.com/wiki/Balancing_-_Part_2","avant":["saison-balancing-1"],"recomp":[0,0,[["5d235b4d86f7742e017bc88a",45],["6570aead4d84f81fd002a033",2]]],"objectifs": [
+    {"id":"ref-balancing-2-1","type":"shoot","fais":"Tue 2 PMC en portant un gilet PACA","ou":"N'importe quelle carte","n":2,"cibles":["AnyPmc"],"tenue":[["5648a7494bdc2d9d488b4583","607f20859ee58b18e41ecd90"]]}
+  ]},
+  {"id":"ref-surprise","en":"Surprise","vendeur":"6617beeaa9cfa777ca915b7c","xp":3600,"rep":0.04,"wiki":"https://escapefromtarkov.fandom.com/wiki/Surprise","avant":["ref-balancing-2"],"recomp":[0,0,[["5d235b4d86f7742e017bc88a",55],["657bc821aab96fccee08becc",1]]],"objectifs": [
+    {"id":"ref-surprise-1","type":"giveItem","fais":"Donne 3 plaques de classe 4 ou plus, trouvées en raid","ou":"À Ref","n":3,"fir":true,"plaques":4}
+  ]},
+  {"id":"ref-create-a-distraction-1","en":"Create a Distraction - Part 1","vendeur":"6617beeaa9cfa777ca915b7c","xp":5000,"rep":0.05,"wiki":"https://escapefromtarkov.fandom.com/wiki/Create_a_Distraction_-_Part_1","avant":["ref-surprise"],"recomp":[0,0,[["5d235b4d86f7742e017bc88a",28],["5c98bd7386f7740cfb15654e",1]]],"objectifs": [
+    {"id":"ref-create-a-distraction-1-1","type":"plantItem","fais":"Pose 3 pains de TNT TP-200","ou":"Au premier étage du café","n":3,"objets":["60391b0fb847c71012789415"],"carte":"ground-zero"}
+  ]},
+  {"id":"ref-create-a-distraction-2","en":"Create a Distraction - Part 2","vendeur":"6617beeaa9cfa777ca915b7c","xp":10000,"rep":0.07,"wiki":"https://escapefromtarkov.fandom.com/wiki/Create_a_Distraction_-_Part_2","avant":["ref-create-a-distraction-1"],"recomp":[0,0,[["657eb30326f0eb0718056204",1],["6656560053eaaa7a23349c86",1]]],"objectifs": [
+    {"id":"ref-create-a-distraction-2-1","type":"shoot","fais":"Tue 2 gardes de Kaban ou de Kollontay","ou":"Sans toucher à Kaban ni à Kollontay","n":2,"cibles":["followerBoar","followerKolontayAssault","followerKolontaySecurity"],"carte":"streets-of-tarkov"}
+  ]},
+  {"id":"ref-professional-fitness-1","en":"Professional Fitness - Part 1","vendeur":"6617beeaa9cfa777ca915b7c","xp":1800,"rep":0.01,"wiki":"https://escapefromtarkov.fandom.com/wiki/Professional_Fitness_-_Part_1","avant":["saison-balancing-1"],"recomp":[0,0,[["5d235b4d86f7742e017bc88a",10]]],"objectifs": [
+    {"id":"ref-professional-fitness-1-1","type":"arena","fais":"Joue un match en CheckPoint ou Last Hero","ou":"Dans Escape from Tarkov: Arena","n":1}
+  ]},
+  {"id":"ref-professional-fitness-2","en":"Professional Fitness - Part 2","vendeur":"6617beeaa9cfa777ca915b7c","xp":2400,"rep":0.01,"wiki":"https://escapefromtarkov.fandom.com/wiki/Professional_Fitness_-_Part_2","avant":["ref-professional-fitness-1"],"recomp":[0,0,[["5d235b4d86f7742e017bc88a",15],["6656560053eaaa7a23349c86",1]]],"objectifs": [
+    {"id":"ref-professional-fitness-2-1","type":"arena","fais":"Tue 20 ennemis","ou":"Dans Escape from Tarkov: Arena","n":20}
+  ]},
+  {"id":"ref-to-great-heights-1","en":"To Great Heights! - Part 1","vendeur":"6617beeaa9cfa777ca915b7c","xp":2800,"rep":0.02,"wiki":"https://escapefromtarkov.fandom.com/wiki/To_Great_Heights!_-_Part_1","avant":["ref-professional-fitness-2"],"recomp":[0,0,[["5d235b4d86f7742e017bc88a",55]]],"objectifs": [
+    {"id":"ref-to-great-heights-1-1","type":"arena","fais":"Gagne un match en CheckPoint ou Last Hero","ou":"Dans Escape from Tarkov: Arena","n":1}
+  ]},
+  {"id":"ref-to-great-heights-2","en":"To Great Heights! - Part 2","vendeur":"6617beeaa9cfa777ca915b7c","xp":3500,"rep":0.02,"wiki":"https://escapefromtarkov.fandom.com/wiki/To_Great_Heights!_-_Part_2","avant":["ref-to-great-heights-1"],"recomp":[0,0,[["5d235b4d86f7742e017bc88a",32],["66572b3f6a723f7f005a066c",1]]],"objectifs": [
+    {"id":"ref-to-great-heights-2-1","type":"arena","fais":"Gagne un match en TeamFight, BlastGang ou CheckPoint","ou":"Dans Escape from Tarkov: Arena","n":1}
+  ]},
+  {"id":"ref-to-great-heights-3","en":"To Great Heights! - Part 3","vendeur":"6617beeaa9cfa777ca915b7c","xp":4500,"rep":0.03,"wiki":"https://escapefromtarkov.fandom.com/wiki/To_Great_Heights!_-_Part_3","avant":["ref-to-great-heights-2"],"recomp":[0,0,[["5d235b4d86f7742e017bc88a",28],["66572bb3ac60f009f270d1df",1]]],"objectifs": [
+    {"id":"ref-to-great-heights-3-1","type":"arena","fais":"Gagne 2 matchs dans les 3 meilleurs de ton équipe","ou":"Dans Escape from Tarkov: Arena","n":2}
+  ]},
+  {"id":"ref-to-great-heights-4","en":"To Great Heights! - Part 4","vendeur":"6617beeaa9cfa777ca915b7c","xp":5600,"rep":0.05,"wiki":"https://escapefromtarkov.fandom.com/wiki/To_Great_Heights!_-_Part_4","avant":["ref-to-great-heights-3"],"recomp":[1500000,0,[["5d235b4d86f7742e017bc88a",35],["66572b88ac60f009f270d1dc",1]]],"objectifs": [
+    {"id":"ref-to-great-heights-4-1","type":"giveItem","fais":"Donne 1 000 000 ₽ à Ref","ou":"Il en rend 2 500 000 si tu réussis"},
+    {"id":"ref-to-great-heights-4-2","type":"arena","fais":"Gagne 3 matchs avant d'en perdre 4","ou":"Dans Escape from Tarkov: Arena","n":3}
+  ]},
+  {"id":"ref-to-great-heights-5","en":"To Great Heights! - Part 5","vendeur":"6617beeaa9cfa777ca915b7c","xp":6900,"rep":0.04,"wiki":"https://escapefromtarkov.fandom.com/wiki/To_Great_Heights!_-_Part_5","avant":["ref-to-great-heights-4"],"recomp":[0,0,[["5d235b4d86f7742e017bc88a",40]]],"objectifs": [
+    {"id":"ref-to-great-heights-5-1","type":"arena","fais":"Gagne un match dans les 2 meilleurs de ton équipe","ou":"Dans Escape from Tarkov: Arena","n":1}
+  ]},
+  {"id":"ref-to-great-heights-6","en":"To Great Heights! - Part 6","vendeur":"6617beeaa9cfa777ca915b7c","xp":7700,"rep":0.04,"wiki":"https://escapefromtarkov.fandom.com/wiki/To_Great_Heights!_-_Part_6","avant":["ref-to-great-heights-5"],"recomp":[0,0,[["5d235b4d86f7742e017bc88a",55]]],"objectifs": [
+    {"id":"ref-to-great-heights-6-1","type":"arena","fais":"Gagne 2 matchs de suite","ou":"Dans Escape from Tarkov: Arena","n":2}
+  ]},
+  {"id":"ref-hold-the-lead","en":"Hold the Lead","vendeur":"6617beeaa9cfa777ca915b7c","xp":9100,"rep":0.05,"wiki":"https://escapefromtarkov.fandom.com/wiki/Hold_the_Lead","avant":["ref-to-great-heights-6"],"recomp":[0,0,[["5d235b4d86f7742e017bc88a",75]]],"objectifs": [
+    {"id":"ref-hold-the-lead-1","type":"arena","fais":"Tue 75 ennemis","ou":"Dans Escape from Tarkov: Arena","n":75}
+  ]},
+  {"id":"ref-arena-business","en":"Arena Business","vendeur":"6617beeaa9cfa777ca915b7c","xp":19500,"rep":0,"wiki":"https://escapefromtarkov.fandom.com/wiki/Arena_Business","avant":["ref-hold-the-lead"],"recomp":[0,0,[["5d235b4d86f7742e017bc88a",250],["6656560053eaaa7a23349c86",1],["66572b3f6a723f7f005a066c",1],["66572b88ac60f009f270d1dc",1],["66572bb3ac60f009f270d1df",2]]],"objectifs": [
+    {"id":"ref-arena-business-1","type":"taskStatus","fais":"Finis Hold the Lead","ou":"C'est la dernière de sa série dans Arena"}
+  ]},
+  {"id":"ref-first-introduction","arena":true,"en":"First Introduction","vendeur":"6617beeaa9cfa777ca915b7c","xp":1800,"rep":0.01,"wiki":"https://escapefromtarkov.fandom.com/wiki/First_Introduction","avant":[],"recomp":[300000,0,[]],"objectifs": [
+    {"id":"ref-first-introduction-1","type":"arena","fais":"Joue un match en Last Hero ou CheckPoint","ou":"Dans Escape from Tarkov: Arena","n":1}
+  ]},
+  {"id":"ref-gladiator-life-1","arena":true,"en":"Gladiator Life - Part 1","vendeur":"6617beeaa9cfa777ca915b7c","xp":2100,"rep":0,"wiki":"https://escapefromtarkov.fandom.com/wiki/Gladiator_Life_-_Part_1","avant":["ref-first-introduction"],"recomp":[22000,0,[["5d235b4d86f7742e017bc88a",9]]],"objectifs": [
+    {"id":"ref-gladiator-life-1-1","type":"arena","fais":"Tue 15 ennemis en Last Hero","ou":"Dans Escape from Tarkov: Arena","n":15}
+  ]},
+  {"id":"ref-gladiator-life-2","arena":true,"en":"Gladiator Life - Part 2","vendeur":"6617beeaa9cfa777ca915b7c","xp":2200,"rep":0,"wiki":"https://escapefromtarkov.fandom.com/wiki/Gladiator_Life_-_Part_2","avant":["ref-gladiator-life-1"],"recomp":[29000,0,[["5d235b4d86f7742e017bc88a",5]]],"objectifs": [
+    {"id":"ref-gladiator-life-2-1","type":"arena","fais":"Prends l'objectif 5 fois en CheckPoint","ou":"Dans Escape from Tarkov: Arena","n":5}
+  ]},
+  {"id":"ref-gladiator-life-3","arena":true,"en":"Gladiator Life - Part 3","vendeur":"6617beeaa9cfa777ca915b7c","xp":2400,"rep":0,"wiki":"https://escapefromtarkov.fandom.com/wiki/Gladiator_Life_-_Part_3","avant":["ref-gladiator-life-2"],"recomp":[33500,0,[["5d235b4d86f7742e017bc88a",10]]],"objectifs": [
+    {"id":"ref-gladiator-life-3-1","type":"arena","fais":"Tue 10 ennemis en Enforcer ou Assault, en CheckPoint","ou":"Dans Escape from Tarkov: Arena","n":10}
+  ]},
+  {"id":"ref-gladiator-life-4","arena":true,"en":"Gladiator Life - Part 4","vendeur":"6617beeaa9cfa777ca915b7c","xp":2800,"rep":0,"wiki":"https://escapefromtarkov.fandom.com/wiki/Gladiator_Life_-_Part_4","avant":["ref-gladiator-life-3"],"recomp":[37500,0,[["5d235b4d86f7742e017bc88a",10]]],"objectifs": [
+    {"id":"ref-gladiator-life-4-1","type":"arena","fais":"Gagne un match en CheckPoint","ou":"Dans Escape from Tarkov: Arena","n":1}
+  ]},
+  {"id":"ref-gladiator-life-5","arena":true,"en":"Gladiator Life - Part 5","vendeur":"6617beeaa9cfa777ca915b7c","xp":3000,"rep":0,"wiki":"https://escapefromtarkov.fandom.com/wiki/Gladiator_Life_-_Part_5","avant":["ref-gladiator-life-4"],"recomp":[40000,0,[["5d235b4d86f7742e017bc88a",10]]],"objectifs": [
+    {"id":"ref-gladiator-life-5-1","type":"arena","fais":"Tue 5 ennemis d'une balle dans la tête","ou":"Dans Escape from Tarkov: Arena","n":5}
+  ]},
+  {"id":"ref-gladiator-life-6","arena":true,"en":"Gladiator Life - Part 6","vendeur":"6617beeaa9cfa777ca915b7c","xp":3000,"rep":0,"wiki":"https://escapefromtarkov.fandom.com/wiki/Gladiator_Life_-_Part_6","avant":["ref-gladiator-life-5"],"recomp":[44000,0,[["5d235b4d86f7742e017bc88a",10]]],"objectifs": [
+    {"id":"ref-gladiator-life-6-1","type":"arena","fais":"Tue 10 ennemis en Scout ou Marksman","ou":"Dans Escape from Tarkov: Arena","n":10}
+  ]},
+  {"id":"ref-gladiator-life-7","arena":true,"en":"Gladiator Life - Part 7","vendeur":"6617beeaa9cfa777ca915b7c","xp":3500,"rep":0,"wiki":"https://escapefromtarkov.fandom.com/wiki/Gladiator_Life_-_Part_7","avant":["ref-gladiator-life-6"],"recomp":[48000,0,[["5d235b4d86f7742e017bc88a",10]]],"objectifs": [
+    {"id":"ref-gladiator-life-7-1","type":"arena","fais":"Tue 5 ennemis sous stimulant ou antidouleur","ou":"Dans Escape from Tarkov: Arena","n":5}
+  ]},
+  {"id":"ref-gladiator-life-8","arena":true,"en":"Gladiator Life - Part 8","vendeur":"6617beeaa9cfa777ca915b7c","xp":3700,"rep":0,"wiki":"https://escapefromtarkov.fandom.com/wiki/Gladiator_Life_-_Part_8","avant":["ref-gladiator-life-7"],"recomp":[52000,0,[["5d235b4d86f7742e017bc88a",10]]],"objectifs": [
+    {"id":"ref-gladiator-life-8-1","type":"arena","fais":"Gagne 2 manches en TeamFight, BlastGang ou ShootOut","ou":"Dans Escape from Tarkov: Arena","n":2}
+  ]},
+  {"id":"ref-gladiator-life-9","arena":true,"en":"Gladiator Life - Part 9","vendeur":"6617beeaa9cfa777ca915b7c","xp":4000,"rep":0,"wiki":"https://escapefromtarkov.fandom.com/wiki/Gladiator_Life_-_Part_9","avant":["ref-gladiator-life-8"],"recomp":[55000,0,[["5d235b4d86f7742e017bc88a",10]]],"objectifs": [
+    {"id":"ref-gladiator-life-9-1","type":"arena","fais":"Finis dans les 5 premiers en Last Hero","ou":"Dans Escape from Tarkov: Arena","n":1}
+  ]},
+  {"id":"ref-gladiator-life-10","arena":true,"en":"Gladiator Life - Part 10","vendeur":"6617beeaa9cfa777ca915b7c","xp":6900,"rep":0,"wiki":"https://escapefromtarkov.fandom.com/wiki/Gladiator_Life_-_Part_10","avant":["ref-gladiator-life-9"],"recomp":[59000,0,[["5d235b4d86f7742e017bc88a",20]]],"objectifs": [
+    {"id":"ref-gladiator-life-10-1","type":"arena","fais":"Marque 1 500 points d'objectif en CheckPoint","ou":"Dans Escape from Tarkov: Arena","n":1},
+    {"id":"ref-gladiator-life-10-2","type":"arena","fais":"Tue 20 ennemis en CheckPoint","ou":"Dans Escape from Tarkov: Arena","n":20}
+  ]},
+  {"id":"ref-gladiator-life-final-exam","arena":true,"en":"Gladiator Life - Final Exam","vendeur":"6617beeaa9cfa777ca915b7c","xp":5000,"rep":0.01,"wiki":"https://escapefromtarkov.fandom.com/wiki/Gladiator_Life_-_Final_Exam","avant":["ref-gladiator-life-10"],"recomp":[150000,0,[["5d235b4d86f7742e017bc88a",45]]],"objectifs": [
+    {"id":"ref-gladiator-life-final-exam-1","type":"arena","fais":"Gagne une manche sans mourir","ou":"En TeamFight, BlastGang ou ShootOut","n":1}
+  ]},
+  {"id":"ref-gladiator-doping-1","arena":true,"en":"Gladiator Doping - Part 1","vendeur":"6617beeaa9cfa777ca915b7c","xp":4500,"rep":0.01,"wiki":"https://escapefromtarkov.fandom.com/wiki/Gladiator_Doping_-_Part_1","avant":["ref-gladiator-life-final-exam"],"recomp":[155000,0,[]],"objectifs": [
+    {"id":"ref-gladiator-doping-1-1","type":"arena","fais":"Tue 30 ennemis sous antidouleur","ou":"Dans Escape from Tarkov: Arena","n":30}
+  ]},
+  {"id":"ref-gladiator-doping-2","arena":true,"en":"Gladiator Doping - Part 2","vendeur":"6617beeaa9cfa777ca915b7c","xp":4500,"rep":0.01,"wiki":"https://escapefromtarkov.fandom.com/wiki/Gladiator_Doping_-_Part_2","avant":["ref-gladiator-doping-1"],"recomp":[165500,0,[]],"objectifs": [
+    {"id":"ref-gladiator-doping-2-1","type":"arena","fais":"Tue 30 ennemis sous Propital","ou":"Dans Escape from Tarkov: Arena","n":30}
+  ]},
+  {"id":"ref-gladiator-doping-3","arena":true,"en":"Gladiator Doping - Part 3","vendeur":"6617beeaa9cfa777ca915b7c","xp":4500,"rep":0.01,"wiki":"https://escapefromtarkov.fandom.com/wiki/Gladiator_Doping_-_Part_3","avant":["ref-gladiator-doping-2"],"recomp":[170200,0,[]],"objectifs": [
+    {"id":"ref-gladiator-doping-3-1","type":"arena","fais":"Tue 30 ennemis sous Perfotoran","ou":"Dans Escape from Tarkov: Arena","n":30}
+  ]},
+  {"id":"ref-gladiator-doping-4","arena":true,"en":"Gladiator Doping - Part 4","vendeur":"6617beeaa9cfa777ca915b7c","xp":9999,"rep":0.01,"wiki":"https://escapefromtarkov.fandom.com/wiki/Gladiator_Doping_-_Part_4","avant":["ref-gladiator-doping-3"],"recomp":[110000,0,[["5d235b4d86f7742e017bc88a",30]]],"objectifs": [
+    {"id":"ref-gladiator-doping-4-1","type":"arena","fais":"Tue 30 ennemis sous Zagustin","ou":"Dans Escape from Tarkov: Arena","n":30},
+    {"id":"ref-gladiator-doping-4-2","type":"arena","fais":"Tue 30 ennemis sous Propital","ou":"Dans Escape from Tarkov: Arena","n":30},
+    {"id":"ref-gladiator-doping-4-3","type":"arena","fais":"Tue 30 ennemis sous Meldonin","ou":"Dans Escape from Tarkov: Arena","n":30}
+  ]},
+  {"id":"ref-jack-of-all-trades","arena":true,"en":"Jack of All Trades","vendeur":"6617beeaa9cfa777ca915b7c","xp":12500,"rep":0.01,"wiki":"https://escapefromtarkov.fandom.com/wiki/Jack_of_All_Trades","avant":["ref-gladiator-doping-4"],"recomp":[80000,0,[["5d235b4d86f7742e017bc88a",20]]],"ouvre":"Ref envoie tes gains d'Arena dans ton coffre","objectifs": [
+    {"id":"ref-jack-of-all-trades-1","type":"arena","fais":"Tue 20 ennemis en Assault","ou":"Dans Escape from Tarkov: Arena","n":20},
+    {"id":"ref-jack-of-all-trades-2","type":"arena","fais":"Tue 20 ennemis en Enforcer","ou":"Dans Escape from Tarkov: Arena","n":20},
+    {"id":"ref-jack-of-all-trades-3","type":"arena","fais":"Tue 20 ennemis en Scout","ou":"Dans Escape from Tarkov: Arena","n":20},
+    {"id":"ref-jack-of-all-trades-4","type":"arena","fais":"Tue 20 ennemis en Marksman","ou":"Dans Escape from Tarkov: Arena","n":20}
+  ]}
+ ]
+}
