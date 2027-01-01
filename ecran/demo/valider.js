@@ -14,7 +14,7 @@ export function finirTout(ids, histoire = [], annule, titre) {
   const avant = structuredClone(S.etat), l = ids.map(quete), an = S.an.statut, v = Object.fromEntries(l.map(q => [q.vendeur, nv(q.vendeur)])); let n = [];
   n = suivreTenue(() => { for (const q of l) for (const x of [...C.avantElle(S.jeu, S.etat, q), q]) C.finir(S.jeu, S.etat, x); for (const id of histoire) (S.etat.histoire ||= {})[id] = 1; S.route = null; maj(); });
   const ouvre = S.jeu.quetes.filter(x => S.an.statut[x.id] === "ouverte" && an[x.id] === "bloquee"), passe = Object.keys(v).filter(id => nv(id) > v[id]), seule = l.length === 1 && !histoire.length; rendre();
-  const suite = passe.length ? passe.map(id => `${e(vendeur(id))} passe niveau ${nv(id)}`).join(", ") : ouvre.length ? `Ouvre ${ouvre.slice(0, 2).map(x => e(x.nom)).join(" et ")}${ouvre.length > 2 ? ` et ${pl(ouvre.length - 2, "autre")}` : ""}` : seule ? "Elle quitte ta liste" : "Elles quittent ta liste";
+  const suite = passe.length ? passe.map(id => `${e(vendeur(id))} passe niveau ${nv(id)}`).join(", ") : ouvre.length ? `Ouvre ${ouvre.slice(0, 2).map(x => e(x.nom)).join(" et ")}${ouvre.length > 2 ? ` et ${pl(ouvre.length - 2, "autre")}` : ""}` : l.length + histoire.length === 1 ? "Elle quitte ta liste" : "Elles quittent ta liste";
   dire(`${l.length ? tete(passe[0] || l[0].vendeur) : ""}<p><b>${seule ? `${e(l[0].nom)}, c'est fini` : `${titre || pl(l.length, "quête")}, c'est rendu`}</b><span>${suite}</span></p>${objets(n.slice(0, 4))}`, () => { annule?.(); remettre(avant); });
 }
 export function monter(id) {
