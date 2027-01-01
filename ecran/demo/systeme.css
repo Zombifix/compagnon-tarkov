@@ -1,0 +1,190 @@
+/* LE LIEU, le design system.
+   Une seule idée : tu vois l'endroit, une phrase te dit quoi y faire. La carte au soleil couchant est l'écran, le texte est posé dans la lumière.
+   Pas de boîtes. Quatre pièces : la PHRASE, le BOUTON, la LIGNE et ses arrêts, la CARTE. Les pièces s'écrivent avec ligne.js. Les classes du système commencent par « l- ». */
+:root{
+  /* Une couleur, un seul sens */
+  --faire:#ffb070;      /* ce que tu fais maintenant */
+  --voie-faire:#ffbf87; /* le trait de ta route */
+  --sortie:#5aa9e6;     /* par où sortir */
+  --sortie-clair:#8cc6f3;
+  --danger:#ff6f5b;     /* ce qui peut te tuer */
+  --danger-clair:#ff9484;
+  --acquis:#b9d29a;     /* tu l'as, ou tu y gagnes */
+  --choisi:#f6efe2;     /* ce que tu as choisi toi-même, et le texte */
+  --attente:#827d71;    /* la suite, pas encore */
+  --doux:#c3bcae;       /* précisions */
+  --clair:#e2dbcd;      /* la phrase sous un titre */
+  --encre:#24140a;      /* texte sur abricot ou sur blanc */
+  --nuit:#14150f;       /* le fond de tout */
+  --plaque:#1c1d16;--plaque-2:#24251d;--creux:#0d0e09;--filet:#f6efe21c;--voile:#f6efe214;
+  /* Cinq tailles de texte. La plus petite ne descend jamais sous 16 px. */
+  --t-precision:2rem;--t-texte:2.2rem;--t-nom:2.6rem;--t-groupe:3.4rem;--t-phrase:6.4rem;
+  /* Espaces : un pas de 0,8 rem */
+  --e1:.8rem;--e2:1.6rem;--e3:2.4rem;--e4:3.2rem;--e5:4.8rem;
+  /* La ligne */
+  --trait:.7rem;--arret:4.4rem;--coin:.4rem;
+  /* Mouvement : ça répond vite, ça se pose doucement */
+  --pose:cubic-bezier(.2,.8,.2,1);
+  --ombre-texte:0 0 1rem #000,0 0 .3rem #000,0 0 .3rem #000;
+  --police:"Segoe UI Variable Display","Segoe UI",sans-serif;
+}
+/* L'échelle suit la fenêtre, en largeur et en hauteur : 10 px en plein écran 1080p, jamais un texte sous 16 px. Trois formes de fenêtre : large, presque carrée, en hauteur. */
+html{font-size:clamp(8.4px,min(100vw/192,100vh/100.9),14px);height:100%;color-scheme:dark}
+@media(max-aspect-ratio:3/2),(max-width:1200px){html{font-size:clamp(8px,min(100vw/122,100vh/100),14px)}}
+@media(max-aspect-ratio:9/10){html{font-size:clamp(8px,min(100vw/82,100vh/112),14px)}}
+body{height:100%;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);overflow:hidden;font:400 var(--t-texte)/1.3 var(--police);font-variant-numeric:normal;color:var(--choisi);background:linear-gradient(104deg,#ffc98a00 38%,#ffc98a0f 68%,#ffc98a05),var(--nuit);-webkit-font-smoothing:antialiased;user-select:none}
+#page{position:relative;inset:auto;grid-area:3/1;container:page/inline-size;min-height:0;min-width:0;overflow:auto;scrollbar-color:var(--attente) transparent;scrollbar-width:thin}
+#fond{display:none}
+/* Un écran « lieu » : la carte va jusqu'aux bords, l'en-tête est posé dessus */
+body.lieu #page{grid-row:1/-1;overflow:hidden}
+:focus-visible{outline:.3rem solid var(--choisi);outline-offset:.4rem;border-radius:.2rem}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}.gain{color:var(--acquis)}.risque{color:var(--danger-clair)}
+.obj.image-indisponible{opacity:.25}
+
+/* ---------- En-tête : des mots sur le fond, rien d'autre. Le mot en gras garde sa place : la barre ne bouge pas d'une page à l'autre. ---------- */
+#haut{position:relative;inset:auto;grid-area:1/1;z-index:6;display:flex;align-items:center;gap:3.4rem;height:9.6rem;padding:0 4.8rem;pointer-events:none}#haut>*{pointer-events:auto}
+#haut nav{display:flex;gap:4rem;margin:0 auto 0 0}#haut nav button{padding:1.4rem 0;font-size:2.4rem;line-height:1.3;color:#f6efe2bf;transition:color .15s}#haut nav button:hover{color:var(--choisi)}#haut nav [aria-current]{color:var(--choisi);font-weight:700}
+[data-t]::after{content:attr(data-t);display:block;height:0;overflow:hidden;visibility:hidden;font-weight:700}
+#haut .ou{display:flex;align-items:center;gap:.8rem;font-size:2.4rem;font-weight:700;white-space:nowrap}#haut .ou .i{width:1.8rem;height:1.8rem;color:var(--doux)}#haut .ou:hover b{text-decoration:underline;text-decoration-thickness:.15rem;text-underline-offset:.5rem}
+#goons{display:flex}#goons:empty{display:none}#goons button{display:flex;align-items:center;gap:1rem;font-size:var(--t-precision);line-height:1.2;white-space:nowrap}#goons .tete{width:4.4rem;height:4.4rem;border-radius:.3rem}#goons b{font-weight:600}#goons span{color:var(--doux)}#goons .vieux .tete{filter:grayscale(1);opacity:.7}#goons button:hover b{text-decoration:underline;text-underline-offset:.4rem}
+#haut .cherche label{display:flex;align-items:center;gap:1rem;height:4.8rem;cursor:text}#haut .cherche .i{width:2.8rem;height:2.8rem;stroke-width:2}#haut .cherche input{width:11rem;height:4.8rem;outline:0;font-size:2.4rem;color:var(--choisi);border-bottom:.2rem solid transparent;transition:width .22s var(--pose),border-color .15s}#haut .cherche input::placeholder{color:#f6efe2bf;opacity:1}#haut .cherche:hover input::placeholder{color:var(--choisi)}#haut .cherche input:is(:focus,:not(:placeholder-shown)){width:34rem;border-color:var(--faire)}#haut .cherche input::-webkit-search-cancel-button{display:none}
+#haut .moi{font-size:2.4rem;color:#f6efe2bf;white-space:nowrap}#haut .moi b{font-weight:inherit}#haut .moi:is(:hover,[aria-current]){color:var(--choisi)}#haut .moi[aria-current]{font-weight:700}
+/* Les pages d'une rubrique : la même forme que tous les choix, un trait abricot sous le tien */
+#pages{grid-area:2/1;z-index:5}#pages[hidden]{display:none}
+#pages:is(.onglets,.rail){position:relative;inset:auto;translate:none;display:flex;flex-wrap:wrap;gap:0 3rem;padding:0 4.8rem .6rem;margin-top:-1rem}
+#pages button{padding:.4rem 0;border-bottom:.3rem solid transparent;font-size:var(--t-texte);line-height:1.3;color:#f6efe2d9;white-space:nowrap;transition:color .15s}#pages button:hover{color:var(--choisi)}#pages [aria-current]{color:var(--choisi);font-weight:700;border-color:var(--faire)}
+#pages .annexe{padding:.4rem 0;font-weight:700}
+body.lieu #pages button{text-shadow:0 0 .8rem var(--nuit),0 0 .4rem var(--nuit)}
+
+/* ---------- PLAQUE : il n'y en a plus. Le texte est posé sur le fond ; la classe garde seulement ses couleurs. ---------- */
+.l-plaque{display:block}.l-plaque.l-b b{color:var(--sortie-clair)}.l-plaque.l-r b{color:var(--danger-clair)}
+.l-coussin{padding:0}.l-duo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1.6rem;align-items:center}
+
+/* ---------- BOUTON : un seul plein par écran, le reste en lien ---------- */
+.l-btn{display:inline-flex;align-items:center;justify-content:center;gap:1rem;padding:1.5rem 3rem;border-radius:.4rem;font-weight:700;font-size:var(--t-nom);line-height:1.15;background:var(--faire);color:var(--encre);white-space:nowrap;transition:background .15s,box-shadow .15s,transform .12s var(--pose)}.l-btn:hover{background:#ffc490}.l-btn:active{transform:scale(.98)}.l-btn:disabled{opacity:.45}
+.l-btn.l-blanc{background:var(--choisi)}.l-btn.l-blanc:hover{background:#fff}.l-btn.l-second{padding:1.2rem 2.4rem;font-weight:600;font-size:var(--t-texte);background:none;color:var(--choisi);box-shadow:inset 0 0 0 .2rem #f6efe299}.l-btn.l-second:hover{box-shadow:inset 0 0 0 .2rem var(--choisi)}
+.l-lien{display:inline;padding:0;border:0;background:none;font-size:inherit;font-weight:600;color:inherit;text-align:left;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 42%,transparent);text-decoration-thickness:.12rem;text-underline-offset:.45rem;transition:text-decoration-color .15s}.l-lien:hover{text-decoration-color:currentColor}
+.l-actes{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e2) var(--e4)}
+.l-onglets{display:flex;flex-wrap:wrap;gap:.2rem 3rem}.l-onglets>*{padding:.6rem 0 .6rem;border:0;border-radius:0;background:none;font-size:var(--t-texte);font-weight:600;color:var(--doux);transition:color .15s}.l-onglets>:hover{color:var(--choisi)}.l-onglets small{font-size:var(--t-precision);font-weight:400;color:inherit}
+.l-onglets>:is([aria-current],[aria-pressed=true]){color:var(--choisi);font-weight:700;box-shadow:inset 0 -.3rem 0 var(--faire)}.l-onglets>:disabled{opacity:.5}
+
+/* ---------- LIGNE : la pièce maîtresse. Debout, ou à plat dans .l-serpent. ---------- */
+.l-ligne{--d:var(--arret);position:relative;display:flex;flex-direction:column}
+.l-arret{--voie:#5f5b51;--rond:var(--nuit);--bord:var(--attente);--dans:var(--doux);position:relative;display:block;min-height:calc(var(--d) + 1rem);padding:0 0 var(--e3) calc(var(--d) + var(--e2) + .8rem)}
+.l-arret::before{content:"";position:absolute;left:calc((var(--d) - var(--trait))/2);top:calc(var(--d)/2);bottom:calc(var(--d)/-2);width:var(--trait);background:var(--voie)}
+.l-arret:last-child{padding-bottom:0}.l-arret:last-child::before{display:none}
+.l-n{position:absolute;z-index:1;left:0;top:0;width:var(--d);height:var(--d);border-radius:50%;display:grid;place-items:center;overflow:hidden;background:var(--rond);border:.5rem solid var(--bord);color:var(--dans);font-weight:700;font-size:2.2rem;line-height:1}
+.l-n>.obj{width:3.4rem;height:3.4rem;object-fit:contain}.l-n>.tete{width:100%;height:100%;border-radius:0;object-fit:cover}.l-n>.ic,.l-n>.i{width:2.4rem;height:2.4rem}
+.l-t{display:block;padding-top:calc(var(--d)/2 - 1.45rem)}button.l-t{width:100%;text-align:left}.l-t h3,.l-t h3 *{font-size:var(--t-nom)}.l-t small{display:block}.l-t>.l-plaque:first-child{margin-top:calc(var(--d)/-2 + 1.45rem)}
+/* Les états d'un arrêt */
+.l-faire{--voie:var(--voie-faire);--rond:#fff;--bord:var(--voie-faire);--dans:var(--encre)}      /* à faire, dans l'ordre */
+.l-fait{--voie:var(--choisi);--rond:var(--choisi);--bord:var(--choisi);--dans:var(--encre)}     /* c'est fait, ou tu l'as */
+.l-option{--rond:var(--nuit);--bord:var(--faire);--dans:var(--faire)}.l-option>.l-n{border-style:dashed;border-width:.35rem}   /* un détour, si tu veux */
+.l-manque{--bord:var(--choisi);--dans:var(--choisi)}.l-manque>.l-n{border-style:dashed;border-width:.3rem;box-shadow:none}        /* il te le faut */
+.l-sortie{--voie:var(--sortie);--rond:var(--sortie);--bord:var(--choisi);--dans:#fff}          /* par où sortir */
+:is(.l-bout,.l-sortie)>.l-n{border-radius:.8rem}                                               /* terminus carré : ce que tu gagnes, ou par où tu sors */
+.l-suite-faire{--voie:var(--voie-faire)}.l-suite-attente{--voie:#5f5b51}.l-suite-coupee::before{background:repeating-linear-gradient(var(--attente) 0 .9rem,transparent .9rem 1.6rem);box-shadow:none}
+/* Bille : l'arrêt montre l'objet lui-même */
+.l-billes{--d:8rem}.l-billes .l-n{border-width:.35rem;background:var(--plaque-2)}.l-billes .l-n>.obj{width:calc(var(--d)*.72);height:calc(var(--d)*.72)}.l-billes .l-n>:is(.ic,.i){width:3rem;height:3rem;color:var(--choisi)}.l-billes .l-fait{--bord:var(--choisi)}.l-billes .l-faire{--bord:var(--faire)}
+/* Sans ordre, pas de ligne : les numéros renvoient seulement à la carte */
+.l-libre>.l-arret::before{display:none}
+/* Serpentine : la ligne à plat. Elle prend autant d'arrêts par rang que la place en accepte, tourne au bout, et se remet debout quand il n'en reste qu'un. */
+.l-serpent{container-type:inline-size;position:relative}.l-serpent>svg,.l-aiguillage>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;pointer-events:none;stroke-linecap:round;stroke-linejoin:round}
+.l-serpent>.l-ligne{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(var(--mini,19rem),100%/var(--rang,5) - .1rem),1fr));row-gap:5.6rem}.l-serpent>.l-billes{row-gap:7rem}
+.l-serpent .l-arret{padding:calc(var(--d) + 1.2rem) 3.4rem 0 0}.l-serpent .l-t{padding-top:0}.l-serpent .l-t>.l-plaque:first-child{margin-top:0}.l-serpent .l-arret::before{display:none}
+@container (max-width:44rem){.l-serpent>.l-ligne{display:flex;row-gap:0}.l-serpent .l-arret{padding:0 0 var(--e3) calc(var(--d) + var(--e2) + .8rem)}.l-serpent .l-t{padding-top:calc(var(--d)/2 - 1.45rem)}}
+/* Brin : une ligne courte, dans une rangée. Ce qu'il faut, puis ce que tu obtiens. */
+.l-brin{display:flex;align-items:center;gap:1.6rem}.l-brin li{position:relative;flex:none;width:5.8rem;height:5.8rem;border-radius:50%;display:grid;place-items:center;background:var(--plaque-2);border:.25rem solid var(--choisi)}.l-brin li>i{display:contents}.l-brin .obj{width:4.2rem;height:4.2rem}.l-brin .l-non{border-style:dashed;border-color:var(--attente);background:var(--plaque)}.l-brin .l-non .obj{opacity:.62}.l-brin .l-fin{border-radius:.8rem}.l-brin li b{position:absolute;right:-.7rem;bottom:-.7rem;padding:.2rem .5rem;border-radius:.3rem;background:var(--plaque);font-size:var(--t-precision);line-height:1}
+.l-brin li+li::before{content:"";position:absolute;right:calc(100% + .35rem);top:50%;width:1.6rem;height:.8rem;margin-top:-.4rem;background:var(--attente)}.l-brin.l-pret li+li::before{background:var(--choisi)}
+/* Petits pas : « encore 3 », sans phrase */
+.l-pas{display:inline-flex;align-items:center;height:2.2rem;color:var(--attente)}.l-pas i{width:1.5rem;height:1.5rem;border-radius:50%;background:var(--plaque);box-shadow:inset 0 0 0 .35rem currentColor}.l-pas i+i,.l-pas i+b{margin-left:1rem;position:relative}.l-pas i+i::before,.l-pas i+b::before{content:"";position:absolute;right:100%;top:50%;width:1rem;height:.5rem;margin-top:-.25rem;background:currentColor}.l-pas .l-plein{background:currentColor}.l-pas b{font-size:var(--t-precision);line-height:1;padding:.35rem .7rem;border-radius:.35rem;background:currentColor}.l-pas b span{color:#fff}
+
+/* ---------- AIGUILLAGE : un choix. La ligne quitte la plaque jaune et se partage. ---------- */
+.l-aiguillage{position:relative}.l-aiguillage>svg{stroke-linecap:butt}
+.l-quai{display:none}
+
+/* ---------- CARTE : le vrai relief, calmé pour que la ligne passe devant ---------- */
+/* ---------- CARTE : le vrai relief au soleil couchant. Les bords se fondent dans le noir ; un dégradé laisse le texte se lire à gauche. ---------- */
+:root{--calme:saturate(1.1) contrast(1.1) brightness(1.22);--fondu:linear-gradient(90deg,#0000,#000 4% 96%,#0000),linear-gradient(#0000,#000 5% 95%,#0000)}
+.l-plan{position:relative;overflow:hidden;min-height:0;min-width:0;background:var(--nuit)}.l-plan>img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;filter:var(--calme);mask:var(--fondu);mask-composite:intersect}.l-plan>svg{position:absolute;z-index:1;inset:0;width:100%;height:100%;overflow:visible;fill:none;pointer-events:none;stroke-linecap:round;stroke-linejoin:round}
+.l-marque{position:absolute;z-index:1;left:0;top:0;width:0;height:0;padding:0;border:0;background:none;color:var(--choisi)}.l-marque .l-n{--d:3.6rem;left:calc(var(--d)/-2);top:calc(var(--d)/-2);--rond:#fff;--bord:var(--voie-faire);--dans:var(--encre);font-size:2rem;box-shadow:0 .4rem 1rem #0009}
+.l-marque.l-sortie .l-n{--rond:var(--sortie);--bord:#fff;--dans:#fff;border-radius:.5rem}.l-marque.l-option .l-n{--rond:var(--nuit);--dans:var(--faire);border:.3rem dashed var(--faire)}.l-marque.l-suivant .l-n{--d:4.8rem;--rond:var(--faire);--bord:#fff;font-size:2.6rem}.l-marque.l-attente .l-n{--rond:var(--attente)}
+.l-point{position:absolute;width:1.6rem;height:1.6rem;margin:-.8rem 0 0 -.8rem;border-radius:50%;background:var(--voie-faire);box-shadow:0 0 0 .3rem #120b06b0}
+.l-panneau{position:absolute;width:max-content;max-width:34rem;font-size:2.4rem;line-height:1.15;text-align:left;text-shadow:var(--ombre-texte);transform:translate(2.8rem,-50%)}.l-panneau b{display:block;font-weight:700}.l-panneau small{display:block;color:var(--clair)}.l-panneau[data-cote=g]{transform:translate(calc(-100% - 2.8rem),-50%);text-align:right}.l-panneau[data-cote=h]{transform:translate(-50%,calc(-100% - 2.4rem));text-align:center}.l-panneau[data-cote=b]{transform:translate(-50%,2.4rem);text-align:center}.l-panneau[data-cote=hd]{transform:translate(1.4rem,calc(-100% - 1.8rem))}.l-panneau[data-cote=hg]{transform:translate(calc(-100% - 1.4rem),calc(-100% - 1.8rem))}.l-panneau[data-cote=bd]{transform:translate(1.4rem,1.8rem)}.l-panneau[data-cote=bg]{transform:translate(calc(-100% - 1.4rem),1.8rem)}
+.l-panneau.l-court{font-size:var(--t-precision)}.l-court small{display:none}
+.l-nom{position:absolute;width:max-content;transform:translate(-50%,-50%);font-size:var(--t-precision);font-weight:600;line-height:1.1;color:var(--choisi);text-shadow:var(--ombre-texte)}
+/* L'ombre portée du texte sur la carte */
+.l-vue :is(.carte,.l-plan)::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,var(--nuit) var(--og,0rem),#14150f00 calc(var(--og,0rem) + 34rem)),linear-gradient(180deg,var(--nuit) 4rem,#14150f00 20rem),linear-gradient(0deg,var(--nuit) var(--ob,1rem),#14150f00 calc(var(--ob,1rem) + 16rem))}
+
+/* ---------- Rangées, champs, petites pièces ---------- */
+.l-rangee{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--e2);align-items:center;width:100%;padding:var(--e1) 0;border:0;background:none;text-align:left;line-height:1.22}.l-rangee.l-nue{grid-template-columns:minmax(0,1fr) auto}
+.l-rangee+.l-rangee,li+li>.l-rangee{border-top:.1rem solid var(--filet)}.l-rangee>:is(.obj,.station){width:5rem;height:4.6rem;object-fit:contain}.l-rangee>.tete{width:5rem;height:5rem;border-radius:50%}.l-rangee>:is(.ic,.i){width:3rem;height:3rem;margin:0 1rem;color:var(--choisi)}.l-rangee b{display:block;font-size:2.1rem;font-weight:700;line-height:1.18;white-space:normal}.l-rangee small{display:block}.l-rangee .l-droite{text-align:right}
+button.l-rangee{transition:background .15s}button.l-rangee:hover{background:linear-gradient(90deg,transparent,#ffffff0f 12% 88%,transparent)}.l-rangee:is([aria-current=true],[aria-current=page],[aria-pressed=true]){color:var(--faire)}
+.l-champ{display:block;width:100%;padding:1.1rem 1.5rem;border:0;border-radius:.4rem;background:var(--creux);box-shadow:inset 0 0 0 .15rem #f6efe233;font-size:var(--t-precision)}.l-champ::placeholder{color:var(--doux);opacity:1}
+.l-inter{position:relative;display:block;width:5.2rem;height:2.8rem;border-radius:1.4rem;background:var(--creux);box-shadow:inset 0 0 0 .2rem var(--attente);flex:none}.l-inter::after{content:"";position:absolute;left:.5rem;top:.5rem;width:1.8rem;height:1.8rem;border-radius:50%;background:var(--attente);transition:transform .18s var(--pose)}[aria-checked=true]>.l-inter{background:var(--choisi);box-shadow:none}[aria-checked=true]>.l-inter::after{transform:translateX(2.4rem);background:var(--encre)}
+.l-bascule{display:inline-flex;align-items:center;gap:1.2rem;padding:0;border:0;background:none;font-size:inherit;font-weight:600;color:inherit;text-align:left}
+.l-coche{display:grid;place-items:center;width:3.4rem;height:3.4rem;border-radius:50%;box-shadow:inset 0 0 0 .3rem var(--attente);color:transparent;flex:none;transition:background .12s,box-shadow .12s}.l-coche>*{width:1.8rem;height:1.8rem}:is([aria-pressed=true],[aria-checked=true])>.l-coche{background:var(--choisi);color:var(--encre);box-shadow:none}
+.l-scelle{display:inline-block;padding:.45rem 1.1rem;border-radius:.3rem;font-weight:700;font-size:var(--t-precision);line-height:1.1;box-shadow:inset 0 0 0 .2rem var(--attente)}.l-scelle.l-r{background:var(--danger);box-shadow:none}
+.l-faits{display:grid;gap:var(--e2)}.l-faits dt{font-size:var(--t-precision);font-weight:400;color:var(--doux);line-height:1.25}.l-faits dd{margin:0;font-weight:600;font-size:var(--t-texte);line-height:1.25}
+.l-somme li{display:flex;justify-content:space-between;gap:2rem;padding:.8rem 0}.l-somme li+li{border-top:.1rem solid var(--filet)}
+.l-titre{font-size:var(--t-nom);font-weight:700;margin:var(--e3) 0 var(--e1)}.l-titre small{margin-left:1rem;font-weight:400}
+.l-doux{font-size:var(--t-precision);color:var(--doux)}.l-dit{color:var(--clair)}
+.l-pour li{position:relative;padding:.3rem 0 .3rem 3rem}.l-pour li::before{content:"";position:absolute;left:0;top:.8rem;width:1.5rem;height:1.5rem;border-radius:50%;background:var(--acquis)}.l-pour .l-contre::before{background:none;box-shadow:inset 0 0 0 .3rem var(--attente)}
+
+/* ---------- GABARITS. Deux seulement : quelque part (la carte en plein, la phrase à gauche) et comparer ou ranger (la phrase à gauche, la liste à droite). ---------- */
+.l-deux{--fil:var(--large,62rem);position:relative;display:grid;grid-template-columns:var(--fil) minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:100%;min-height:0}.l-deux.l-classement{--fil:minmax(0,1.55fr)}
+.l-fil{position:relative;z-index:2;display:flex;flex-direction:column;min-width:0;padding:3.4rem 3rem 3.4rem 4.8rem;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--attente) transparent;overscroll-behavior:contain}.l-fil>*{flex:none}
+.l-fil>h1{margin-bottom:var(--e3)}.l-fil>h1+p{margin:-.8rem 0 var(--e3);color:var(--clair);font-size:var(--t-nom)}
+.l-fil>.l-bas{margin-top:auto;padding-top:var(--e3)}.l-fil>.l-bas:last-child{position:sticky;bottom:-3.4rem;z-index:3;margin-inline:-4.8rem -3rem;margin-bottom:-3.4rem;padding:2.4rem 3rem 3.4rem 4.8rem;background:linear-gradient(#14150f00,var(--nuit) 2rem)}
+.l-fond{min-width:0;padding:3.4rem 4.8rem 3.4rem 3rem;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--attente) transparent;overscroll-behavior:contain}.l-fond>h2{margin-bottom:var(--e2)}
+.l-vue{position:relative;min-width:0;min-height:0;overflow:clip;background:var(--nuit)}
+.l-deux>.l-vue{--og:calc(var(--fil)*.86);grid-area:1/1/2/-1}.l-deux:has(>.l-vue)>.l-fil{grid-area:1/1}
+body.lieu .l-deux>:is(.l-fil,.l-fond){padding-top:calc(var(--tete) + 3.4rem)}body{--tete:14.2rem}body:has(#pages[hidden]){--tete:9rem}
+/* UN LIEU : la carte prend tout, la phrase est posée dessus. */
+.l-lieu{--dit:60rem;position:relative;height:100%;min-height:0;overflow:hidden}.l-lieu>.l-vue{--og:calc(var(--dit) - 6rem);--ob:2rem;position:absolute;inset:0}.l-lieu>.l-vue>*{position:absolute;inset:0}.l-lieu:has(>.l-texte>.l-pied)>.l-vue{--ob:13rem}
+.l-texte{position:absolute;z-index:2;inset:0;display:flex;flex-direction:column;justify-content:space-between;gap:2rem;padding:calc(var(--tete) + 3.6rem) 4.8rem 4.4rem;pointer-events:none}.l-texte>*>*{pointer-events:auto}
+.l-phrase{width:calc(var(--dit) - 4.8rem);transition:opacity .15s}.l-phrase h1{font-size:8.8rem;line-height:.98;letter-spacing:-.03em}.l-phrase h1.long{font-size:7.2rem}.l-phrase h1.tres-long{font-size:5.6rem;line-height:1.02}
+.l-phrase>p{margin-top:2.2rem;font-size:3rem;font-weight:600;line-height:1.25;max-width:50rem}.l-phrase>p+p{margin-top:1rem}.l-phrase>p:is(.bleu,.rouge){color:var(--sortie-clair)}.l-phrase>p.rouge{color:var(--danger-clair)}
+.l-phrase>.puis{display:flex;flex-wrap:wrap;gap:1rem 3rem;margin-top:2.4rem;font-size:var(--t-nom)}.l-phrase>.l-actes{margin-top:3.6rem;font-size:var(--t-nom)}
+.l-coin{position:absolute;right:4.8rem;top:calc(var(--tete) + 3.6rem);font-weight:600;text-align:right;text-shadow:var(--ombre-texte)}.l-coin b{display:block;font-size:4rem;line-height:1.1}
+/* Un étal : des objets posés sur du béton, dans la même lumière que la carte */
+.l-lieu:has(>.l-etal)>.l-vue{background:linear-gradient(90deg,var(--nuit) 30rem,#14150f00 90rem),linear-gradient(0deg,var(--nuit) 6rem,#14150f00 30rem),linear-gradient(180deg,var(--nuit) 2rem,#14150f00 16rem),linear-gradient(104deg,#ffc98a00 34%,#ffc98a33 62%,#ffc98a14),linear-gradient(#2e221266,#14150f99),url(beton.webp) center/cover}
+.l-etal{position:absolute;z-index:3;inset:calc(var(--tete) + 1rem) 4.8rem 4.4rem calc(var(--dit) + 7rem);overflow:auto;scrollbar-width:thin;scrollbar-color:var(--attente) transparent}
+/* Le détail : le même bord gauche, posé par-dessus la phrase */
+.l-detail{position:absolute;z-index:4;inset:0 auto 0 0;width:calc(var(--dit) + 2rem);display:flex;flex-direction:column;gap:var(--e3);padding:calc(var(--tete) + 2.4rem) 4rem 3.4rem 4.8rem;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--attente) transparent;background:var(--nuit);box-shadow:3rem 0 5rem 2rem var(--nuit);visibility:hidden;opacity:0;transform:translateX(-3rem);transition:transform .18s cubic-bezier(.3,0,.2,1),opacity .18s,visibility 0s .18s}
+.plus>.l-detail{visibility:visible;opacity:1;transform:none;transition:transform .28s var(--pose),opacity .2s}.plus :is(.l-phrase,.l-pied){opacity:0}.l-detail>*{flex:none}.l-detail>.l-retour{align-self:flex-start}.l-detail>.l-bas{display:flex;flex-wrap:wrap;gap:1.2rem 3rem;margin-top:auto;padding-top:var(--e3);font-weight:600}
+.l-groupes{display:grid;gap:3.2rem}.l-groupes h2{margin-bottom:.8rem}.l-groupes :is(p,li){line-height:1.45}
+
+.l-pleine{height:100%;display:flex;flex-direction:column;gap:var(--e4);padding:3.4rem 4.8rem 4rem;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--attente) transparent}.l-pleine>*{flex:none}
+.l-tetiere{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:var(--e2) var(--e5)}.l-tetiere p{margin-top:1rem;color:var(--clair);font-size:var(--t-nom)}
+.l-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,40rem),1fr));column-gap:var(--e5)}.l-grille>.l-rangee{border-top:.1rem solid var(--filet)}
+
+/* ---------- Ce qui passe devant, une seule feuille à la fois : <header><h2>…</h2>croix</header><div>…</div><footer>…</footer>. Elle monte en .28s et repart en .18s. ---------- */
+.voile{position:fixed;inset:0;z-index:10;background:#0a0b07c8;transition:opacity .2s ease-out}
+.feuille{position:fixed;z-index:11;left:50%;top:50%;translate:-50% -50%;display:flex;flex-direction:column;gap:var(--e3);width:min(84rem,96vw);max-height:92vh;padding:3rem 3.6rem 3.2rem;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--attente) transparent;border-radius:.8rem;background:linear-gradient(104deg,#ffc98a00 40%,#ffc98a12),var(--plaque);box-shadow:0 3rem 9rem #000c;transition:opacity .2s ease-out,transform .28s var(--pose)}.feuille.large{width:min(138rem,96vw)}.feuille>*{flex:none}
+.feuille>header{display:flex;align-items:start;justify-content:space-between;gap:var(--e3)}.feuille>footer{position:sticky;bottom:-3.2rem;z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:var(--e2) var(--e4);margin:auto -3.6rem -3.2rem;padding:2rem 3.6rem 2.6rem;background:linear-gradient(#1c1d1600,var(--plaque) 1.6rem)}
+.l-fermer{flex:none;display:grid;place-items:center;width:4.8rem;height:4.8rem;margin:-.6rem -1rem 0 0;border-radius:.4rem;color:var(--doux);transition:color .15s,background .15s}.l-fermer:hover{color:var(--choisi);background:var(--voile)}.l-fermer>*{width:2.4rem;height:2.4rem}
+:is(.voile,.feuille).part{opacity:0;transition:opacity .16s ease-out}.feuille.part{transform:translateY(1.2rem);transition:opacity .16s ease-out,transform .18s var(--pose)}@starting-style{:is(.voile,.feuille){opacity:0}.feuille{transform:translateY(2rem)}}
+@keyframes paraitre{from{opacity:0}}@keyframes monter{from{opacity:0;transform:translateY(2rem)}}
+#mot{position:fixed;z-index:30;left:50%;bottom:3rem;max-width:92vw;padding:1.6rem 2.4rem;translate:-50% 0;opacity:0;transform:translateY(2rem);pointer-events:none;transition:opacity .18s,transform .28s var(--pose);display:flex;align-items:center;gap:2.4rem;border-radius:var(--coin);border:0;background:var(--choisi);color:var(--encre);font-weight:600;font-size:var(--t-texte);box-shadow:0 1.4rem 3rem #000b;backdrop-filter:none}#mot button{height:auto;padding:0;background:none;box-shadow:none;border:0;color:inherit;font-weight:700;font-size:inherit;text-decoration:underline;text-underline-offset:.4rem}
+#mot.la{opacity:1;transform:none;pointer-events:auto}#mot :is(.tete,.obj){width:4.4rem;height:4.4rem}
+.trouvailles{position:fixed;z-index:20;top:8rem;right:4.8rem;width:52rem;padding:.6rem 2rem;border:0;border-radius:var(--coin);background:var(--plaque);box-shadow:0 2rem 6rem #000d}.trouvailles li+li{border-top:.1rem solid var(--filet)}.trouvailles button{display:grid;grid-template-columns:5rem minmax(0,1fr) auto;gap:1.4rem;align-items:center;width:100%;padding:.8rem 0;border-radius:0;font-size:var(--t-texte)}.trouvailles img{width:5rem;height:4.6rem;border-radius:.3rem;object-fit:contain}.trouvailles img:not(.obj){object-fit:cover}.trouvailles span{font-size:var(--t-precision);color:var(--doux)}.trouvailles :is(.premier,button:focus,button:hover){background:none;outline:0}.trouvailles button:focus b,.trouvailles button:hover b{color:var(--faire)}
+
+/* ---------- La fenêtre rétrécit : on range, on ne coupe jamais. Seuils en rem, donc valables à toute échelle. ---------- */
+@container page (max-width:172rem){.l-deux{--fil:min(var(--large,62rem),46cqw)}.l-deux.l-classement{--fil:minmax(0,1.55fr)}}
+@container page (max-width:140rem){ /* presque carrée : la carte en haut, la phrase dessous */
+  .l-deux:has(>.l-vue){grid-template-columns:minmax(0,1fr);grid-template-rows:var(--haut-vue,52%) minmax(0,1fr)}.l-deux>.l-vue{--og:-34rem;--ob:0rem;grid-area:1/1}.l-deux:has(>.l-vue)>.l-fil{grid-area:2/1;padding-right:4.8rem}body.lieu .l-deux:has(>.l-vue)>.l-fil{padding-top:1rem}.l-pleine,.l-fond{padding-right:3rem}.l-brin{gap:1.1rem}
+  .l-lieu>.l-vue{--og:-34rem;--ob:-16rem}.l-texte{inset:auto 0 0;justify-content:flex-end;padding:0 4.8rem 4rem}.l-texte::before{content:"";position:absolute;z-index:-1;inset:-14rem 0 0;background:linear-gradient(0deg,var(--nuit) calc(100% - 17rem),#14150f00)}.l-phrase{width:auto}.l-phrase h1{font-size:7rem}.l-phrase h1.long{font-size:6rem}.l-phrase h1.tres-long{font-size:4.8rem}.l-phrase>p{max-width:none;margin-top:1.4rem;font-size:2.8rem}.l-phrase>.puis{margin-top:1.6rem}.l-phrase>.l-actes{margin-top:2.4rem}.l-coin{position:static;order:-1;text-align:left}.l-coin b{display:inline;margin-right:1.6rem;font-size:3.2rem}
+  .l-lieu:has(>.l-etal){display:flex;flex-direction:column}.l-lieu:has(>.l-etal)>.l-vue{background:linear-gradient(180deg,var(--nuit) 2rem,#14150f00 20rem),linear-gradient(0deg,var(--nuit) 30%,#14150f00 70%),linear-gradient(104deg,#ffc98a00 20%,#ffc98a33 62%,#ffc98a14),linear-gradient(#2e221266,#14150f99),url(beton.webp) center/cover}.l-etal{position:relative;inset:auto;flex:1 1 0;min-height:0;padding:calc(var(--tete) + .6rem) 4.8rem 2rem}.l-etal~.l-texte{position:relative;flex:none}.l-etal~.l-texte::before{display:none}
+  .l-detail{inset:auto 0 0;width:auto;min-height:46rem;max-height:80%;padding:2.6rem 4.8rem 3rem;box-shadow:0 -3rem 4rem 2rem var(--nuit);transform:translateY(3rem)}.l-groupes{grid-template-columns:repeat(auto-fit,minmax(30rem,1fr))}.l-brin li{width:5rem;height:5rem}.l-brin li+li::before{width:1.1rem}}
+@container page (max-width:100rem){ /* en hauteur : une seule colonne ; sans carte, elle défile d'un bloc */
+  .l-deux:not(:has(>.l-vue)),.l-pleine{height:auto}.l-deux:not(:has(>.l-vue)),.l-deux.l-classement{grid-template-columns:minmax(0,1fr);grid-template-rows:none}.l-deux:has(>.l-vue){--haut-vue:44%}.l-deux:not(:has(>.l-vue))>.l-fil,.l-fond,.l-pleine{overflow:visible;padding:2.6rem 3rem}.l-deux:has(>.l-vue)>.l-fil{padding-inline:3rem}.l-texte{padding:0 3rem 4rem}.l-detail{padding-inline:3rem}.l-fil>.l-bas:last-child{margin-inline:-3rem;padding-inline:3rem}}
+@container page (max-width:120rem){h1{font-size:5.4rem}}
+@container page (max-width:66rem){h1{font-size:4.4rem}}
+/* L'en-tête suit la fenêtre, pas la page */
+@media(max-width:1500px){#goons p{display:none}}
+@media(max-aspect-ratio:3/2),(max-width:1200px){#goons p{display:none}#haut{height:8.4rem;gap:2.8rem}#haut nav{gap:3.2rem}body{--tete:13rem}body:has(#pages[hidden]){--tete:8rem}#haut .cherche{position:relative}#haut .cherche input{width:0;padding:0}#haut .cherche input::placeholder{color:transparent}#haut .cherche input:is(:focus,:not(:placeholder-shown)){position:absolute;right:0;top:0;width:min(50rem,80vw);padding:0 1.6rem;background:var(--plaque)}#haut .cherche input:focus::placeholder{color:var(--doux)}}
+@media(max-aspect-ratio:9/10){#haut{padding:0 3rem;gap:1.6rem}#haut nav{gap:1.8rem}#haut :is(nav button,.ou,.moi){font-size:2.1rem}#goons .tete{width:3.6rem;height:3.6rem}#pages:is(.onglets,.rail){padding-inline:3rem;column-gap:2rem}#pages button{font-size:2.1rem}}
+@media(max-aspect-ratio:9/10){#haut:has(.ou){gap:1.2rem}#haut:has(.ou) nav{gap:1.4rem}#haut:has(.ou) :is(nav button,.ou,.moi){font-size:2rem}}
+@media(max-width:700px){#haut{height:auto;flex-wrap:wrap;row-gap:0;padding-top:1rem}#haut nav{width:100%;order:3;justify-content:space-between}#haut nav button{padding:1rem 0}#haut .ou{margin-right:auto}}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation-duration:.01ms!important}}

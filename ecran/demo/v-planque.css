@@ -1,0 +1,30 @@
+/* La ligne : planque. Seulement la mise en page ; les pièces viennent de systeme.css. */
+/* Tout est borné à la page : ces noms (gens, calcul…) servent aussi ailleurs. */
+.s-fabriquer{
+.l-deux{--large:52rem}
+/* Ce qui est prêt : la seule plaque jaune */
+.finies{margin-bottom:var(--e4)}.finies ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(42rem,1fr));gap:0 var(--e5)}.finies h2{font-size:var(--t-nom);margin-bottom:var(--e1)}.finies li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--e2);align-items:center;padding:var(--e1) 0}.finies li>.l-btn{padding:1.1rem 1.8rem}.finies .obj{width:7rem;height:6rem}.finies li b,.finies li small{display:block}.finies li b{font-size:var(--t-nom)}
+.gens{display:grid;grid-template-columns:1fr 1fr;gap:.2rem .8rem}.gens button{display:flex;align-items:center;gap:1rem;min-width:0;padding:1rem .8rem;border-radius:var(--coin);line-height:1.2;transition:background .15s}.gens button:hover{background:var(--voile)}.gens [aria-pressed=true]{background:var(--choisi);color:var(--encre)}.gens [aria-pressed=true] small{color:#4a3626}
+.gens button:first-child{grid-column:1/-1}.gens .station{width:3.8rem;height:3.8rem;flex:none}.gens span{display:block;min-width:0;font-weight:700;font-size:var(--t-texte)}.gens small{display:block;font-weight:400}.gens small.pret{color:var(--faire);font-weight:700}.gens .vide{opacity:.6}
+.gens details{grid-column:1/-1}.gens summary{padding:1rem .8rem;font-weight:600;color:var(--clair);cursor:pointer}.gens details>div{display:grid;grid-template-columns:1fr 1fr;gap:.2rem .8rem}
+.fabriques:has(>.calcul:empty){grid-template-columns:minmax(0,1fr)}
+.amelio{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--e2);align-items:center}.amelio .station{width:5rem;height:5rem}.amelio b,.amelio small{display:block}
+.l-tetiere{margin-bottom:var(--e2)}
+.regle-niveau{display:flex;align-items:center;gap:var(--e2);font-weight:700}.regle-niveau button{display:grid;place-items:center;width:4.4rem;height:4.4rem;border-radius:.4rem;background:var(--voile);font-size:var(--t-nom)}.regle-niveau button:disabled{opacity:.4}
+/* La liste à gauche, le calcul de la ligne choisie à droite */
+.fabriques{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,48rem);gap:var(--e4);align-items:start}
+.mes-crafts{container-type:inline-size;min-width:0;overflow:visible!important}.mes-crafts>.l-titre:first-child{margin-top:0}.mes-crafts>.l-titre.non{color:var(--danger-clair)}.mes-crafts>.note{margin-top:var(--e3)}
+.craft{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(9rem,auto);gap:var(--e1) var(--e3);align-items:center;width:100%;padding:1.2rem 0}li+li>.craft{border-top:.1rem solid var(--filet)}.craft .q-nom{min-width:0;line-height:1.25}.craft .q-nom b{display:block;font-size:var(--t-nom)}.craft .q-nom small{display:block}.craft small em{font-style:normal;color:var(--choisi)}
+.craft .l-brin{gap:1.1rem}.craft .l-brin li{width:5.2rem;height:5.2rem}.craft .l-brin .obj{width:3.8rem;height:3.8rem}.craft .l-brin li+li::before{width:1.1rem}
+.gain-craft{text-align:right}.gain-craft b{display:block;font-size:var(--t-nom);color:var(--acquis)}.gain-craft small{display:block}.craft.bof .gain-craft b{color:var(--doux)}.craft.non .gain-craft b{color:var(--danger-clair)}.craft.ferme{opacity:.62}
+.craft:hover .q-nom b,.craft.vu .q-nom b{color:var(--faire)}.craft.vu .l-brin li{border-color:var(--faire)}
+@container (max-width:72rem){.craft{grid-template-columns:minmax(0,1fr) auto}.craft .q-nom{grid-area:1/1}.craft .gain-craft{grid-area:1/2}.craft .l-brin{grid-area:2/1/3/3}}
+.calcul{position:sticky;top:0;display:grid;gap:var(--e2);max-height:calc(100vh - 22rem);overflow:auto}.calcul:empty{display:none}
+.calcul header{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--e2);align-items:center}.calcul header>.obj{width:10rem;height:8rem}.calcul h2{font-size:var(--t-nom)}
+.calcul .verdict{font-size:var(--t-groupe);font-weight:700;line-height:1.15}.calcul .verdict.bon{color:var(--acquis)}.calcul .verdict.bof{color:var(--doux)}.calcul .verdict.non{color:var(--danger-clair)}
+.calcul .garde-un{display:flex;gap:1.2rem;font-size:var(--t-precision);font-weight:600;color:var(--choisi)}.garde-un .ic{flex:none}
+.addition>div{display:flex;align-items:center;justify-content:space-between;gap:var(--e2);padding:.8rem 0}.addition>div+div{border-top:.1rem solid var(--filet)}.addition dt{display:grid;grid-template-columns:4rem minmax(0,1fr);gap:0 1.2rem;align-items:center;line-height:1.22;font-size:var(--t-precision)}.addition dt>:is(.obj,.tete){grid-row:span 2;width:4rem;height:3.8rem}.addition dt>.tete{height:4rem}.addition dt small{grid-column:2}.addition dd{margin:0;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}.addition .plus dd{color:var(--acquis)}.addition .ai dd{color:var(--doux)}
+.calcul>.l-btn{justify-self:start;white-space:normal}
+@container page (max-width:142rem){.fabriques{display:flex;flex-direction:column;align-items:stretch}.calcul{position:sticky;bottom:-3rem;top:auto;max-height:30rem;z-index:3;margin-inline:-2rem;padding:3.4rem 2rem 2.6rem;background:linear-gradient(#14150f00,var(--nuit) 2.4rem)}.calcul>header{order:-2}.calcul>:is(.l-btn,.garde-un){order:-1}.mes-crafts{padding-bottom:var(--e3)}}
+@container page (max-width:100rem){.l-deux>.l-fil{order:2}}
+}

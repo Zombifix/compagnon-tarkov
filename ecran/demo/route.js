@@ -2,7 +2,7 @@
 import { e, pl } from "../outils.js"; import * as C from "../cerveau.js";
 import { S, obj, objet, carte, vendeur, besoins, versCarte, rendre, aller } from "./demo.js";
 import { trait, rond, parMetre } from "./carte.js"; import { enMain } from "./tri.js"; import { dispo } from "./pages.js"; import { connue, court as nomCourt, manque } from "./quetes.js";
-import * as Raid from "./raid.js"; import { perils, poseSortie, posesPerils, traitsPerils } from "./guide.js";
+import * as Raid from "./raid.js"; import { lien, puis } from "./raid.js"; import { perils, poseSortie, posesPerils, traitsPerils } from "./guide.js";
 import { manques, mil } from "./ramasser.js"; import { caissesDe, cartesPour, enCaisse, manque as ferme, pct, rentables } from "./trouver.js";
 
 const ACCES = new Set(["the-lab", "the-labyrinth"]); // ces deux cartes demandent un droit d'entrée ; l'île du Lightkeeper est minée
@@ -59,12 +59,11 @@ export function trajet() { // la route affichée : les arrêts dans l'ordre et l
   if (b !== "cles") { const l = arrets(c, b.la.find(y => y.c === c)?.l || []); return { ...ranger(c, l, l[0]) || { arrets: [] }, objets: b.objets, b }; }
   const objets = cles().filter(x => x.pts(c).length); return { ...ranger(c, coinsCles(c, objets)) || { arrets: [] }, objets, b };
 }
-const ORDRE = (i, n) => n === 1 ? "Fouille" : !i ? "Commence par" : i === n - 1 ? "Finis par" : "Puis";
 export const couche = {
   nom: "Route",
   poses() {
     const { arrets: l, sortie: s, b } = trajet(), m = parMetre(S.carte);
-    return [...l.map((a, i) => ({ p: a, prio: 90 - i, nom: e(a.nom), fixe: true, a: "cercle", v: i, c: "jalon cercle", h: `<b><strong>${ORDRE(i, l.length)} ${e(a.nom || "ce coin")}</strong><small>${b === "cles" ? e(a.ids.map(id => objet(id).c).join(", ")) + ", " : ""}${a.gain ? `Environ ${rond10(a.gain)}` : `${a.s ? `${pct(a.s)} ${b.objets.length > 1 ? "d'en trouver un" : "de chances"}, ` : ""}${pl(a.pts.length, "endroit")}${a.s ? "" : " à regarder"}`}</small></b><i style="--d:${(2 * a.r * m).toFixed(1)}"></i>` })), ...(s ? [poseSortie(s)] : []), ...posesPerils(perils(l), s ? [...l, s] : l)];
+    return [...l.map((a, i) => ({ p: a, prio: 90 - i, nom: e(a.nom), fixe: true, a: "cercle", v: i, c: "jalon cercle", h: `<b><strong>${e(a.nom || "Par ici")}</strong><small>${b === "cles" ? e(a.ids.map(id => objet(id).c).join(", ")) + ", " : ""}${a.gain ? `Environ ${rond10(a.gain)}` : `${a.s ? `${pct(a.s)} ${b.objets.length > 1 ? "d'en trouver un" : "de chances"}, ` : ""}${pl(a.pts.length, "endroit")}${a.s ? "" : " à regarder"}`}</small></b><i style="--d:${(2 * a.r * m).toFixed(1)}"><em>${i + 1}</em></i>` })), ...(s ? [poseSortie(s)] : []), ...posesPerils(perils(l), s ? [...l, s] : l)];
   },
   chemin: () => { const { arrets, sortie } = trajet(); return [...arrets, sortie].filter(Boolean); },
   traits() {
@@ -73,6 +72,12 @@ export const couche = {
   },
   fiche: () => S.but === "cles" ? colonneCles() : colonne(),
 };
+export function phrase() {
+  const { b, arrets: l, objets } = trajet(), m = nomCourt(carte()), [a] = l, suite = puis(l.length > 1 && `<span>Ensuite, ${l.slice(1).map(x => e(x.nom || "le cercle suivant")).join(", puis ")}</span>`, lien("lentille", "butin", "Ce qu'il te manque ici"));
+  if (b === "cles") return { titre: cles().length ? "Va chercher tes clés" : "Aucune clé ne te manque", dit: cles().length ? `<p>${objets.length ? `Ce raid en vise ${objets.length === 1 ? "une" : objets.length}` : `Aucune ne tombe à un endroit précis sur ${e(m)}`}.</p>${suite}` : "" };
+  if (!a) return { titre: `Rien à chercher sur ${m}`, dit: suite }; const o = b.argent ? a.objets[0]?.id : b.objets[0].id;
+  return { titre: b.argent ? `Fouille ${a.nom}` : titre(b), dit: `<div class="l-gain">${o ? obj(o) : ""}<p>${b.argent ? `Environ ${rond10(a.gain)}<br>dans ses ${a.caisses} meilleures caisses` : `Commence par ${e(a.nom || "le premier cercle")}${a.s ? `<br>${pct(a.s)} de chances` : ""}`}</p></div>${suite}` };
+}
 const titre = x => x.objets.length === 1 ? `Va chercher ${x.objets[0].n} ${objet(x.objets[0].id).c}` : `Va chercher de quoi faire ${x.pour}`;
 export const rond10 = n => `${(Math.round(n / 1e4) * 1e4).toLocaleString("fr-FR")} ₽`;
 const nombre = n => ["Aucun arrêt", "Un seul arrêt", "Deux arrêts", "Trois arrêts"][n];
@@ -91,7 +96,7 @@ const ouCle = x => { const m = x.la[0], n = m && x.pts(m.c).length; return m ? `
 function colonneCles() {
   const l = cles(), { objets } = trajet(), vises = new Set(objets.map(x => x.id)), n = vises.size; if (!l.length) return `<h1>Aucune clé ne te manque</h1><p class="dit">Toutes tes quêtes ouvertes ont leur porte.</p>`;
   return `<h1>Va chercher tes clés</h1><p class="dit">${n ? `Ce raid sur ${e(nomCourt(carte()))} en vise ${["", "une", "deux", "trois", "quatre", "cinq"][n] || n}.` : `Aucune ne tombe à un endroit précis sur ${e(nomCourt(carte()))}.`}</p>
-    <ul class="mes-cles">${[...l].sort((a, b) => vises.has(b.id) - vises.has(a.id)).map(x => `<li><button data-a="voir-objet" data-v="${x.id}" class="${vises.has(x.id) ? "visee" : ""}">${obj(x.id)}<p><b>${e(objet(x.id).c)}, pour ${e(x.quetes[0].nom)}</b><span>${e(ouCle(x))}</span></p></button></li>`).join("")}</ul>${routes().length ? `<button class="lien" data-a="route" data-v="">Chercher des objets à la place</button>` : ""}`;
+    <ul class="mes-cles">${[...l].sort((a, b) => vises.has(b.id) - vises.has(a.id)).map(x => `<li><button data-a="voir-objet" data-v="${x.id}" class="${vises.has(x.id) ? "visee" : ""}">${obj(x.id)}<p><b>${e(objet(x.id).c)}, pour ${e(x.quetes[0].nom)}</b><span>${e(ouCle(x))}</span></p></button></li>`).join("")}</ul>${routes().length ? `<button class="l-lien" data-a="route" data-v="">Chercher des objets à la place</button>` : ""}`;
 }
 export const actions = {
   route: v => { S.but = v === "cles" ? v : routes().find(x => x.id === v)?.id || null; const c = S.but === "cles" ? carteDesCles() : routes().find(x => x.id === S.but)?.la[0].c || carte(); if (c.id !== S.carte) versCarte(c.id); S.lentille = "route"; aller("raid", { lentille: "route" }); rendre(); Raid.recadrer(); },

@@ -1,6 +1,6 @@
 // La sélection pilote la fiche. Les coches restent communes à tous les vendeurs.
-import { e, pl, li } from "../outils.js"; import * as C from "../cerveau.js"; import { S, $, pic, obj, objet, tete, vendeur, quete, carte, aller as ouvrirPage, versCarte } from "./demo.js";
-import { donneurs, finirTout } from "./valider.js"; import { HORS, connue, court, image, manque, poids, situer } from "./quetes.js"; import { cocher, prise } from "./liste.js"; import * as Raid from "./raid.js"; import { geste } from "./briefing.js"; import { entrer, lieuxDe, mini, mot, pile, place } from "./fiche.js"; import { gagne } from "./pages.js"; import { fichier, pointDans, vignette } from "./carte.js";
+import { e, pl, li } from "../outils.js"; import * as C from "../cerveau.js"; import { S, $, pic, obj, objet, tete, vendeur, quete, carte, aller as ouvrirPage, replier, versCarte } from "./demo.js";
+import { donneurs, finirTout } from "./valider.js"; import { HORS, connue, court, image, manque, poids, situer } from "./quetes.js"; import { cocher, prise, sacDe, verdict } from "./liste.js"; import * as Raid from "./raid.js"; import { geste } from "./briefing.js"; import { entrer, lieuxDe, mini, mot, pile, place } from "./fiche.js"; import { gagne } from "./pages.js"; import { fichier, pointDans, vignette } from "./carte.js"; import { lieu, pas as petits, phrase } from "./ligne.js";
 // L'histoire n'est dans aucune liste de quêtes : ces étapes viennent de Zombifix (30/12/2026), leur détail du wiki (31/12/2026). Une étape finie s'écrit dans S.etat.histoire.
 // id, chapitre, étape, puis sa carte et la consigne si elle se joue en raid, et enfin son fil : ce qui est fait, quoi faire, la suite, et où (un lieu ou un vendeur).
 const point = p => ({ x: p.x, y: p.y, z: p.z }), HISTOIRE = [
@@ -46,21 +46,23 @@ function groupesCarte(id) {
 }
 const boss = o => { const b = o.type === "shoot" && S.jeu.cartes.flatMap(c => c.boss).find(b => (o.cibles || []).some(x => x.toLowerCase() === b.id.toLowerCase())); return b ? pic(b.portrait, "tete") : ""; }, photo = o => boss(o) || (o.icone || o.objets[0] || o.balise ? image(o) : ""); // la tête du boss ou l'objet, jamais un signe passe-partout
 function ligne(q) {
-  if (Array.isArray(q)) return `<li class="k-row k-fil"><button class="k-name" data-a="d-mission" data-v="${q[0]}"><b>${e(q[2])}</b><small>Chapitre ${e(q[1])}</small></button></li>`;
+  if (Array.isArray(q)) return `<li class="l-arret k-row k-fil"><span class="l-n">${li("lieu")}</span><button class="l-t k-name" data-a="d-mission" data-v="${q[0]}"><h3>${e(q[2])}</h3><small>Chapitre ${e(q[1])}</small></button></li>`;
   const la = iciDe(q), o = la[0] || C.resteAFaire(q, S.etat).l[0], l = o && !HORS.has(o.type) ? ou(o).split(",")[0].split(" ou ").filter(Boolean) : null;
   const zone = vue.carte ? vendeur(q.vendeur) : !l ? "" : !l.length ? "Partout" : l.length > 1 ? `${l.length} cartes` : l[0].replace(" of Tarkov", "");
-  return `<li class="k-row"><button class="k-check" data-a="d-coche" data-v="${q.id}" role="checkbox" aria-label="Rendre ${e(nom(q))}"><i>${li("ok")}</i></button>
-    <button class="k-name" data-a="d-mission" data-v="${q.id}"><span><b>${e(nom(q))}</b>${zone ? `<em>${e(zone)}</em>` : ""}</span><small>${e(o ? dire(o) + (la.length > 1 ? `, puis ${pl(la.length - 1, "autre étape", "autres étapes")}` : "") : `Va voir ${vendeur(q.vendeur)}, tout est fait`)}</small></button></li>`;
+  return `<li class="l-arret k-row"><span class="l-n"><button class="k-check" data-a="d-coche" data-v="${q.id}" role="checkbox" aria-label="Rendre ${e(nom(q))}"><i>${li("ok")}</i></button></span>
+    <button class="l-t k-name" data-a="d-mission" data-v="${q.id}"><span><h3>${e(nom(q))}</h3>${zone ? `<em>${e(zone)}</em>` : ""}</span><small>${e(o ? dire(o) + (la.length > 1 ? `, puis ${pl(la.length - 1, "autre étape", "autres étapes")}` : "") : `Va voir ${vendeur(q.vendeur)}, tout est fait`)}</small></button></li>`;
 }
+// Les vendeurs, ou les cartes : des têtes au pied de l'écran, les mêmes en haut de la liste.
 function gauche() {
-  const chapitres = pl(new Set(etapes().map(x => x[1])).size, "chapitre ouvert", "chapitres ouverts"), bouton = (id, c, vu, n, t) => `<button class="${c}" data-a="d-chez" data-v="${id}">${vu}<span><b>${e(n)}<em></em></b><small>${e(t)}</small></span></button>`;
-  $(".k-sellers").innerHTML = `<div class="k-tri" role="group" aria-label="Ranger les missions">${vue.carte ? "<p>Là où tu avances le plus d'abord</p>" : ""}${[["", "Par vendeur"], ["carte", "Par carte"]].map(([v, t]) => `<button data-a="k-tri" data-v="${v}" aria-pressed="${vue.carte === !!v}">${t}</button>`).join("")}</div>
-    ${chez().map(id => id === ICI ? bouton(id, "k-story", "", "Histoire principale", chapitres) : id === SANS ? bouton(id, "k-lieu", `<i class="k-vue">${li("lieu")}</i>`, "Sans carte", pl(sur(id).length + fil(id).length, "mission"))
-    : vue.carte ? bouton(id, "k-lieu", `<i class="k-vue" style="background-image:url(${fichier(id, 1)})"></i>`, court(carte(id)), pl(faisables(id) + fil(id).length, "mission")) : bouton(id, "", tete(id), vendeur(id), "")).join("")}`;
+  const chapitres = pl(new Set(etapes().map(x => x[1])).size, "chapitre ouvert", "chapitres ouverts"), bouton = (id, c, vu, n, t) => `<button class="${c}" data-a="d-chez" data-v="${id}" title="${e(t)}">${vu}<span><b>${e(n)}<em></em></b><small>${e(t)}</small></span></button>`;
+  const h = chez().map(id => id === ICI ? bouton(id, "k-story", `<i class="k-vue">${li("lieu")}</i>`, "Histoire", chapitres) : id === SANS ? bouton(id, "k-lieu", `<i class="k-vue">${li("lieu")}</i>`, "Sans carte", pl(sur(id).length + fil(id).length, "mission"))
+    : vue.carte ? bouton(id, "k-lieu", `<i class="k-vue" style="background-image:url(${fichier(id, 1)})"></i>`, court(carte(id)), pl(faisables(id) + fil(id).length, "mission")) : bouton(id, "", tete(id), vendeur(id), "")).join("");
+  for (const n of document.querySelectorAll(".k-sellers")) n.innerHTML = h;
+  $(".k-tri").innerHTML = [["", "Par vendeur"], ["carte", "Par carte"]].map(([v, t]) => `<button data-a="k-tri" data-v="${v}" aria-pressed="${vue.carte === !!v}">${t}</button>`).join("");
 }
 function milieu() {
   $(".k-list").innerHTML = `<header><h2>${e(vue.chez === ICI ? "Histoire principale" : vue.chez === SANS ? "Sans carte" : vue.carte ? court(carte(vue.chez)) : vendeur(vue.chez))}</h2><p></p></header>
-    <div class="k-scroll">${groupes(vue.chez).map(([t, x]) => `${t ? `<h3>${e(t)}</h3>` : ""}<ul>${x.map(ligne).join("")}</ul>`).join("")}</div>`;
+    <span class="k-pas"></span><div class="k-scroll">${groupes(vue.chez).map(([t, x]) => `${t ? `<h3 class="l-titre">${e(t)}</h3>` : ""}<ul class="l-ligne">${x.map(ligne).join("")}</ul>`).join("")}</div>`;
 }
 // Le fond et les repères partagent le même cadre, y compris sur un plan d'étage.
 const L = 128, H = 96;
@@ -84,40 +86,30 @@ function scene(q, o) {
   return `<div class="k-alone">${HORS.has(o.type) ? tete(q.vendeur) : image(o)}<h2>${e(o.type.startsWith("give") ? `Livre à ${vendeur(q.vendeur)}` : HORS.has(o.type) ? `Chez ${vendeur(q.vendeur)}` : "N'importe où")}</h2></div>`;
 }
 const aide = (q, o) => [o.ou && !ou(o).includes(o.ou) ? o.ou : "", o.type.startsWith("give") ? "" : mot(q, o)].filter(Boolean).join(". ").replace(/\.\. /g, ". ");
-function pas(q, x, i, actif, multiple, dit) {
-  const tag = actif ? "h1" : "div", vu = actif && photo(x), info = actif && aide(q, x);
-  const texte = `<b>${e(dire(x)).replace(/-/g, "\u2011")}${x.opt ? " (facultatif)" : ""}${dit && C.ouAller(x, S.etat) ? `<small>${e(court(carte(C.ouAller(x, S.etat, vue.chez))))}</small>` : ""}</b>`;
-  return `<li><${tag}>${multiple ? `<button data-a="d-etape" data-v="${x.id}" aria-current="${actif}"><i>${i + 1}</i>${texte}</button>` : texte}</${tag}>
-    ${vu || info ? `<p>${vu || ""}${e(info || "")}</p>` : ""}</li>`;
+// Ce qu'il faut avoir pour cette étape : tu l'as, ou un clic dit où l'avoir.
+function besoin(q, l, c) {
+  const sac = sacDe(l.filter(o => !HORS.has(o.type)).map(o => ({ q, o })), c), [o] = sac, k = l[0] && !HORS.has(l[0].type) && manque(l[0]) || situer(q).k, pret = (c, id, v, b, s) => `<button class="k-besoin ${c}" data-a="${v}" data-v="${id}">${obj(id.split("|")[0])}<span><b>${e(b)}</b>${s ? `<small>${e(s)}</small>` : ""}</span></button>`;
+  if (k && !sac.some(x => x.id === k && x.etat !== "ok")) return pret("manque", `${k}|1`, "avoir", `Il te manque ${objet(k).c}`, "Vois comment l'avoir");
+  if (!o) return ""; const [b, t] = verdict(sac); return o.etat === "ok" ? pret("ok", o.id, "voir-objet", b, t) : pret(o.etat, `${o.id}|${o.n}`, "avoir", b, t);
 }
+const maj1 = () => `<button class="l-lien" data-a="mettre-a-jour">Mettre à jour</button>`, autres = () => vue.carte && vue.chez !== SANS ? `Tout sur ${e(court(carte(vue.chez)))}` : "Toutes ses missions";
 function histoire([id, chapitre, , , , f]) {
-  const l = f.lieu?.();
-  return `<section class="k-content"><div class="k-brief"><h2>${e(chapitre)}</h2>
-    ${(f.fait || []).map(t => `<p class="k-done">${li("ok")}${e(t)}</p>`).join("")}
-    <ol class="k-steps">${f.fais.map(([b, t], i) => `<li>${i ? `<b>${e(b)}</b>` : `<h1>${e(b)}</h1>`}<p>${e(t)}</p></li>`).join("")}</ol>
-    <div class="k-next"><h3>Ensuite</h3>${f.suite.map(t => `<p>${e(t)}</p>`).join("")}</div>
-    <footer><button class="doux" data-a="d-histoire" data-v="${id}">C'est fait</button><a class="k-link" href="https://escapefromtarkov.fandom.com/wiki/${chapitre.replace(/ /g, "_")}#Guide" target="_blank" rel="noopener">Guide du wiki</a></footer>
-    </div></section><section class="k-scene">${l ? decor(l, { titre: l.nom, sur: l.sur }) : `<div class="k-alone">${tete(tous().find(id => vendeur(id) === f.qui))}<h2>Chez ${e(f.qui)}</h2></div>`}</section>`;
+  const l = f.lieu?.(), [[titre, quoi], ...puis] = f.fais;
+  return [{ titre, dit: `<p>${e(quoi)}</p>${puis.map(([b, t]) => `<p class="l-apres"><b>Puis ${e(b.replace(/^./, c => c.toLowerCase()))}.</b> ${e(t)}</p>`).join("")}<p class="l-apres">Chapitre ${e(chapitre)}. Ensuite : ${e(f.suite.join(", "))}.</p><p class="puis"><a class="l-lien" href="https://escapefromtarkov.fandom.com/wiki/${chapitre.replace(/ /g, "_")}#Guide" target="_blank" rel="noopener">Guide du wiki</a></p>`,
+    actes: `${aller1(l?.carte, id)}<button class="l-btn l-second" data-a="d-histoire" data-v="${id}">C'est fait</button>`, plus: "Les autres étapes" }, l ? decor(l, { titre: l.nom, sur: l.sur }) : `<div class="k-alone">${tete(tous().find(id => vendeur(id) === f.qui))}<h2>Chez ${e(f.qui)}</h2></div>`];
 }
 // Le seul bouton plein : la page Raid s'ouvre sur cette carte, la mission dans ton raid.
-const aller1 = (id, m, o = "") => id && connue(carte(id)) ? `<footer class="k-go"><button class="grand" data-a="k-y-aller" data-v="${id}|${m}|${o}">La faire sur ${e(court(carte(id)))}</button></footer>` : "";
-function droite(reset = true) {
-  const n = $(".k-detail"), x = HISTOIRE.find(x => x[0] === vue.m), q = !x && quete(vue.m);
-  if (reset) n.scrollTop = 0;
-  if (!x && !q) {
-    const autre = tous().find(id => qs(id).length);
-    n.innerHTML = `<div class="k-alone">${tete(vue.chez)}<h1>Rien à rendre chez ${e(vendeur(vue.chez))}</h1>${autre ? `<button class="k-link" data-a="d-chez" data-v="${autre}">Va voir ${e(vendeur(autre))}</button>` : ""}</div>`;
-    return;
-  }
-  const retour = `<button class="k-back k-link" data-a="k-retour">${li("bas")}${vue.chez === SANS ? "Missions sans carte" : vue.carte ? `Missions sur ${e(court(carte(vue.chez)))}` : x ? "Histoire principale" : `Quêtes de ${e(vendeur(q.vendeur))}`}</button>`;
-  if (x) { n.innerHTML = retour + histoire(x) + aller1(x[5].lieu?.().carte, x[0]); return; }
-  const { l } = C.resteAFaire(q, S.etat), o = l.find(o => o.id === vue.o) || iciDe(q)[0] || l[0], ailleurs = new Set(l.map(x => C.ouAller(x, S.etat, vue.chez)).filter(Boolean)).size > 1, k = o && !HORS.has(o.type) && manque(o) || situer(q).k; S.endroit = 0;
-  n.innerHTML = retour + `<section class="k-content">
-    <figure>${q.image ? pic(q.image, "k-image") : ""}<figcaption><h2>${e(nom(q))}</h2><button class="k-link" data-a="voir-quete" data-v="${q.id}">Voir sa fiche</button></figcaption></figure>
-    <div class="k-brief">${l.length ? `<ol class="k-steps">${l.map((x, i) => pas(q, x, i, x === o, l.length > 1, ailleurs)).join("")}</ol>` : `<h1>Va voir ${e(vendeur(q.vendeur))}</h1>`}
-    ${k ? `<button class="k-key" data-a="avoir" data-v="${k}|1">${obj(k)}<span><b>Il te manque ${e(objet(k).n)}</b>Vois comment l’avoir</span></button>` : ""}
-    ${q.objectifs[0]?.type === "releve" ? "" : `<footer>${gagne(q)}</footer>`}</div>
-    </section><section class="k-scene" aria-label="Lieu de la mission">${scene(q, o)}</section>` + (o && !HORS.has(o.type) && !manque(o) ? aller1(C.ouAller(o, S.etat, vue.chez) || meilleur(o)?.carte, q.id, o.id) : "");
+const aller1 = (id, m, o = "") => id && connue(carte(id)) ? `<button class="l-btn" data-a="k-y-aller" data-v="${id}|${m}|${o}">La faire sur ${e(court(carte(id)))}</button>` : "";
+// Une mission en une phrase : quoi faire, pour qui, avec quoi, et la suite. L'endroit exact est derrière.
+function droite() {
+  const x = HISTOIRE.find(x => x[0] === vue.m), q = !x && quete(vue.m), poser = (p, s) => { $("#page .l-phrase").innerHTML = phrase({ ...p, detail: false, actes: `${p.actes || ""}<button class="l-lien" data-a="detail">${p.plus || autres()}</button>${maj1()}` }); $(".k-scene").innerHTML = s; };
+  if (x) return poser(...histoire(x));
+  if (!q) { const autre = tous().find(id => qs(id).length); return poser({ titre: `Rien à rendre chez ${vendeur(vue.chez)}`, dit: autre ? `<p class="puis"><button class="l-lien" data-a="d-chez" data-v="${autre}">Va voir ${e(vendeur(autre))}</button></p>` : "" }, `<div class="k-alone">${tete(vue.chez)}</div>`); }
+  const { l } = C.resteAFaire(q, S.etat), i = Math.max(0, l.findIndex(o => o.id === vue.o) < 0 ? l.indexOf(iciDe(q)[0]) : l.findIndex(o => o.id === vue.o)), o = l[i], suite = l.length > 1 && l[(i + 1) % l.length], c = o && !HORS.has(o.type) && (C.ouAller(o, S.etat, vue.chez) || meilleur(o)?.carte), info = o && aide(q, o), faut = o ? besoin(q, [o, ...l.filter(y => y !== o)], carte(c || undefined)) : "", vu = o && !faut && photo(o); S.endroit = 0;
+  const ou1 = suite && C.ouAller(suite, S.etat, vue.chez), la = ou1 && ou1 !== c ? `, sur ${court(carte(ou1))}` : "", tot = `${i ? i + 1 : 1}e étape sur ${l.length}`.replace(/^1e/, "1re");
+  poser({ titre: o ? dire(o) + (o.opt ? " (facultatif)" : "") : `Va voir ${vendeur(q.vendeur)}`, plus: autres(),
+    dit: `<div class="k-qui">${vu || tete(q.vendeur)}<p><b>${e(nom(q))}</b><span>${e([vue.carte || !o ? vendeur(q.vendeur) : `Pour ${vendeur(q.vendeur)}`, l.length > 1 ? tot : ""].filter(Boolean).join(", "))}</span></p></div>${info ? `<p class="l-apres">${e(info).replace(/\.*$/, ".")}</p>` : ""}${faut}<p class="puis">${suite ? `<button class="l-lien" data-a="d-etape" data-v="${suite.id}">${i + 1 < l.length ? "Ensuite" : "Revoir"} : ${e(dire(suite).replace(/^./, m => m.toLowerCase()) + la)}</button>` : ""}<button class="l-lien" data-a="voir-quete" data-v="${q.id}">Voir sa fiche</button></p>${q.objectifs[0]?.type === "releve" ? "" : `<div class="k-gain">${gagne(q)}</div>`}`,
+    actes: o && c && !manque(o) ? aller1(c, q.id, o.id) : "" }, scene(q, o));
   if (o && lieuxDe(o).length) entrer(o);
 }
 // Une coche ne redessine rien : seuls les mots et les couleurs changent.
@@ -130,11 +122,11 @@ function suivre() {
     b.setAttribute("aria-current", id === vue.chez);
     if (vue.carte) $("em", b).innerHTML = (k => k ? li("ok") + k : "")(sur(id).filter(q => coches.has(q.id)).length);
     if (!d) continue;
-    $("small", b).textContent = d.mot;
+    $("small", b).textContent = b.title = d.mot;
     $("em", b).innerHTML = c ? li("ok") + c : "";
     b.classList.toggle("k-done", d.monte);
   }
-  const d = dit[vue.chez], info = $(".k-list header p"), total = qs(vue.chez).length;
+  const d = dit[vue.chez]; $(".k-list .k-pas").innerHTML = d?.reste ? petits(nb(vue.chez), d.reste[1], d.reste[0]) : ""; const info = $(".k-list header p"), total = qs(vue.chez).length;
   info.textContent = vue.chez === SANS ? "N'importe où, ou chez les vendeurs" : vue.carte ? `${pl(faisables(vue.chez) + fil(vue.chez).length, "mission")} à faire ici` : !d ? pl(etapes().length, "étape ouverte", "étapes ouvertes") : !total ? "Aucune quête ouverte" : d.monte ? d.mot : d.reste ? `Rends ${pl(d.reste[1], "quête")} pour le niveau ${d.reste[0]}` : pl(total, "quête ouverte", "quêtes ouvertes");
   info.classList.toggle("k-done", !!d?.monte);
   bas.hidden = !n;
@@ -148,28 +140,24 @@ function missions(p) {
   const la = new Set(ouvertes().map(q => q.id)), V = chez(); for (const id of coches) if (!la.has(id)) coches.delete(id);
   if (!V.includes(vue.chez)) vue.chez = V.find(id => contient(id, vue.m)) || vue.carte && V[0] || tous().find(id => qs(id).some(q => duRaid().has(q.id))) || tous()[0]; // d'abord chez qui ton raid compte
   if (!contient(vue.chez, vue.m)) { vue.m = premiere(); vue.o = null; }
-  p.innerHTML = `<div class="k-root"><nav class="k-sellers" aria-label="Vendeurs ou cartes"></nav>
-    <button class="k-link k-import" data-a="mettre-a-jour">${li("photo")}Mettre à jour</button>
-    <main class="k-list"></main><section class="k-detail" aria-live="polite"></section>
-    <footer class="k-bar" hidden><p role="status"><b></b><span></span></p><button class="k-link" data-a="d-vider">Tout décocher</button><button class="grand" data-a="d-rendre">C'est rendu</button></footer></div>`;
-  gauche(); milieu(); droite(); suivre();
-  $('.k-sellers [aria-current="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  $('.k-name[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
+  p.innerHTML = lieu({ c: "k-root", titre: "", vue: `<div class="k-scene" aria-label="Lieu de la mission"></div>`, pied: `<nav class="k-sellers" aria-label="Vendeurs ou cartes"></nav>`,
+    detail: `<div class="l-onglets k-tri" role="group" aria-label="Ranger les missions"></div><nav class="k-sellers" aria-label="Vendeurs ou cartes"></nav><div class="k-list"></div><footer class="k-bar" hidden><p role="status"><b></b><span></span></p><button class="l-btn" data-a="d-rendre">C'est rendu</button><button class="l-lien" data-a="d-vider">Tout décocher</button></footer>` });
+  gauche(); milieu(); droite(); suivre(); montrer();
 }
+const montrer = () => { for (const n of document.querySelectorAll('.k-root [aria-current="true"]')) n.scrollIntoView({ block: "nearest", inline: "nearest" }); };
 function choisir(v) {
   vue.m = v; vue.o = null; droite(); suivre();
 }
 function aller(v) {
-  $(".k-root").classList.remove("k-open");
-  vue.chez = v; milieu(); choisir(premiere());
+  vue.chez = v; milieu(); choisir(premiere()); montrer();
 }
 // La mission ouverte le reste : on la retrouve dans l'autre classement, la fiche ne bouge pas.
 function trier(v) {
   if (vue.carte === !!v) return;
   vue.carte = !!v; localStorage.setItem("missions-tri", v); vue.chez = chez().find(id => contient(id, vue.m)); if (!vue.chez) { vue.chez = chez()[0]; vue.m = premiere(); vue.o = null; }
-  gauche(); milieu(); droite(false); suivre(); $(`.k-tri [data-v="${v}"]`).focus({ preventScroll: true });
-  $('.k-name[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
-  if (!matchMedia("(prefers-reduced-motion:reduce)").matches) for (const x of [...document.querySelectorAll(".k-sellers>button"), $(".k-list header"), $(".k-scroll")]) x.animate({ opacity: [.3, 1] }, { duration: 180, easing: "ease-out" });
+  gauche(); milieu(); droite(); suivre(); $(`.k-tri [data-v="${v}"]`).focus({ preventScroll: true });
+  montrer();
+  if (!matchMedia("(prefers-reduced-motion:reduce)").matches) for (const x of [...document.querySelectorAll(".l-detail .k-sellers>button"), $(".k-list")]) x.animate({ opacity: [.3, 1] }, { duration: 180, easing: "ease-out" });
 }
 function yAller(v) {
   const [c, m, o] = v.split("|"), q = quete(m); if (S.carte !== c) versCarte(c);
@@ -177,21 +165,11 @@ function yAller(v) {
   const l = Raid.points(), a = q && (l.find(a => a.taches?.some(t => t.o.id === o)) || l.find(a => a.quetes?.some(x => x.id === m))), z = q && !a && Raid.chasses().find(z => z.l.some(y => y.q.id === m));
   S.lieu.quetes = a ? "a:" + a.id : z ? "z:" + z.id : ""; ouvrirPage("raid", { lentille: "quetes", partout: false }); a ? Raid.suivre() : Raid.recadrer();
 }
-function retour() {
-  $(".k-root").classList.remove("k-open");
-  $('.k-name[aria-current="true"]')?.focus({ preventScroll: true });
-}
 export const vues = { "missions/cocher": missions };
 export const actions = {
-  "d-chez": aller, "k-retour": retour, "k-tri": trier, "k-y-aller": yAller,
-  "d-mission": v => {
-    choisir(v);
-    if ($(".k-back").offsetWidth) {
-      $(".k-root").classList.add("k-open");
-      $(".k-back").focus({ preventScroll: true });
-    }
-  },
-  "d-etape": v => { vue.o = v; droite(false); $('.k-steps [aria-current="true"]').focus(); },
+  "d-chez": aller, "k-tri": trier, "k-y-aller": yAller,
+  "d-mission": v => { choisir(v); replier(); }, // la liste se range, la mission prend l'écran
+  "d-etape": v => { vue.o = v; droite(); $("#page .l-phrase [data-a=d-etape]")?.focus({ preventScroll: true }); },
   "d-coche": v => { if (!coches.delete(v)) coches.add(v); suivre(); },
   "d-vider": () => { coches.clear(); suivre(); },
   "d-rendre": () => { const l = [...coches], qui = tous().filter(nb).map(vendeur); if (!l.length) return; coches.clear(); finirTout(l, [], () => l.forEach(id => coches.add(id)), `${pl(l.length, "quête")} chez ${qui.length > 1 ? qui.slice(0, -1).join(", ") + " et " + qui.at(-1) : qui[0]}`); },
@@ -200,7 +178,6 @@ export const actions = {
 // Au clavier : haut et bas changent de mission, gauche et droite de vendeur, espace coche.
 document.addEventListener("keydown", ev => {
   if (!$(".k-root") || ev.ctrlKey || ev.altKey || ev.metaKey || ev.target.matches("input") || $("#dessus .feuille:not(.part)")) return;
-  if (ev.key === "Escape" && $(".k-root.k-open")) return retour();
   const pas = { ArrowDown: 1, ArrowUp: -1, ArrowRight: 1, ArrowLeft: -1 }[ev.key], b = ev.target.closest("button, a");
   if (ev.key === " " && quete(vue.m) && (!b || b.matches(".k-name, .k-sellers>button"))) {
     ev.preventDefault(); if (!ev.repeat) actions["d-coche"](b?.matches(".k-name") ? b.dataset.v : vue.m); return;
@@ -211,11 +188,10 @@ document.addEventListener("keydown", ev => {
     const l = [...document.querySelectorAll(".k-name")], n = l[Math.min(l.length - 1, Math.max(0, l.findIndex(x => x.dataset.v === vue.m) + pas))];
     if (!n || n.dataset.v === vue.m) return;
     choisir(n.dataset.v);
-    if ($(".k-root.k-open") && $(".k-back").offsetWidth) return $(".k-back").focus({ preventScroll: true });
-    n.focus({ preventScroll: true }); n.scrollIntoView({ block: "nearest" });
+    if (S.plus) { n.focus({ preventScroll: true }); n.scrollIntoView({ block: "nearest" }); }
   } else {
     const l = chez(); aller(l[(l.indexOf(vue.chez) + pas + l.length) % l.length]);
-    const cible = $('.k-sellers [aria-current="true"]');
+    const cible = $(`${S.plus ? ".l-detail" : ".l-pied"} .k-sellers [aria-current="true"]`);
     cible.focus({ preventScroll: true }); cible.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
 });

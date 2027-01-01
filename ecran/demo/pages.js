@@ -1,7 +1,7 @@
 // Préparer, quêtes, butin : une décision par écran, le détail à droite.
 import { nomsCartes } from "./trouver.js"; import { e, ic } from "../outils.js"; import * as C from "../cerveau.js";
 import { S, $, nb, obj, objet, tete, vendeur, carte, quete, maj, versCarte, rendre as tout, aller, ouvrir, besoins } from "./demo.js"; import { vignette } from "./carte.js"; import * as Raid from "./raid.js"; import { comment, moyens } from "./avoir.js"; import { coffre, combien } from "./coffre.js"; import { compte } from "./tri.js";
-export const seg = (a, l, v) => `<div class="seg" role="group">${l.map(([id, n]) => `<button data-a="${a}" data-v="${id}" aria-pressed="${id === v}">${n}</button>`).join("")}</div>`, roubles = n => Math.round(n).toLocaleString("fr-FR").replace(/\s/g, " ") + " ₽", duree = s => s >= 36e2 ? `${Math.floor(s / 3600)} h${s % 3600 ? " " + String(Math.round(s % 3600 / 60)).padStart(2, "0") : ""}` : `${Math.round(s / 60)} min`;
+export const seg = (a, l, v) => `<div class="seg l-onglets" role="group">${l.map(([id, n]) => `<button data-a="${a}" data-v="${id}" aria-pressed="${id === v}">${n}</button>`).join("")}</div>`, roubles = n => Math.round(n).toLocaleString("fr-FR").replace(/\s/g, " ") + " ₽", duree = s => s >= 36e2 ? `${Math.floor(s / 3600)} h${s % 3600 ? " " + String(Math.round(s % 3600 / 60)).padStart(2, "0") : ""}` : `${Math.round(s / 60)} min`;
 
 // ---------- Quêtes ----------
 export const gain = q => S.X.recomp[q.id] || [0, 0, []];
@@ -11,7 +11,7 @@ export const gagne = q => { const [arg, rep, obs] = gain(q); return `<h3>Tu gagn
 // ---------- Clés ----------
 export function ficheCle(id) {
   const k = C.bilanCles(S.jeu, S.etat, S.an).find(k => k.id === id), o = S.jeu.objets[id]; if (!k) return `<div class="grand-objet">${obj(id)}</div><h1>${e(o.nom)}</h1><p class="verdict bof">Porte inconnue</p>`; const v = C.verdictCle(k), cs = Object.keys(k.cartes);
-  return `<div class="tete-cle">${obj(id)}<div><h1>${e(o.nom)}</h1><p class="verdict ${{ pas: "garde", vert: "bon", os: "bon" }[v.ton] || "bof"}">${e(v.mot)}</p></div></div>${Raid.behind(id)}${k.quetes.length ? k.quetes.slice(0, 2).map(Raid.ligneQuete).join("") : ""}${k.aMoi ? "" : comment(id)}${cs.length ? `<h3>Sa porte</h3><ul class="ou-ca petit">${cs.slice(0, 2).map(c => `<li><button data-a="porte" data-v="${c}|${id}" style="${vignette(c, carte(c).serrures.find(s => s.cle === id) || carte(c).sorties[0], 48, 7.8, 160)}"><b>${e(carte(c).nom)}</b><span>Voir la porte</span></button></li>`).join("")}</ul>` : ""}<div class="pied"><button class="${k.aMoi ? "doux" : "grand"}" data-a="ma-cle-fiche" data-v="${id}">${k.aMoi ? "Je ne l'ai plus" : "Je l'ai"}</button></div>`;
+  return `<div class="tete-cle">${obj(id)}<div><h1>${e(o.nom)}</h1><p class="verdict ${{ pas: "garde", vert: "bon", os: "bon" }[v.ton] || "bof"}">${e(v.mot)}</p></div></div>${Raid.behind(id)}${k.quetes.length ? k.quetes.slice(0, 2).map(Raid.ligneQuete).join("") : ""}${k.aMoi ? "" : comment(id)}${cs.length ? `<h3>Sa porte</h3><ul class="ou-ca petit">${cs.slice(0, 2).map(c => `<li><button data-a="porte" data-v="${c}|${id}" style="${vignette(c, carte(c).serrures.find(s => s.cle === id) || carte(c).sorties[0], 48, 7.8, 160)}"><b>${e(carte(c).nom)}</b><span>Voir la porte</span></button></li>`).join("")}</ul>` : ""}<div class="pied"><button class="${k.aMoi ? "l-btn l-second" : "l-btn"}" data-a="ma-cle-fiche" data-v="${id}">${k.aMoi ? "Je ne l'ai plus" : "Je l'ai"}</button></div>`;
 }
 
 // ---------- Planque ----------

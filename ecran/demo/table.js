@@ -1,5 +1,5 @@
 // Les données de départ partagées : d'où vient chaque objet, et les coins riches de chaque carte.
-import { releve, typeContenant } from "./points.js"; import { classerSecteurs } from "./secteurs.js"; import { e } from "../outils.js";
+import { releve, typeContenant } from "./points.js"; import { classerSecteurs } from "./secteurs.js"; import { e, ic } from "../outils.js";
 import { S, objet, vendeur, carte, besoins, maj, rendre, ouvrir } from "./demo.js"; import { conseil } from "./briefing.js"; import { recadrer } from "./raid.js"; import { aide } from "./panorama.js"; import { roubles } from "./pages.js"; import { moyens, contre } from "./avoir.js"; import { libre } from "./tri.js";
 
 const stock=id=>S.etat.coffre?.t && !S.etat.coffre.ex ? S.etat.coffre.l[id] || 0 : null;
@@ -11,8 +11,8 @@ export function obtenir(x) {
   if (pile.reduce((n,id)=>n+(stock(id)||0),0)>=x.n) return {id:pile[0],etat:"ok",dit:"Dans ton coffre"};
   const m=l.flatMap(id=>moyens(id).filter(m=>m.ok).map(m=>({...m,id}))), achat=m.filter(m=>m.t==="achat").sort((a,b)=>a.p-b.p)[0];
   const cout=t=>t.contre.reduce((n,[id,k])=>n+objet(id).p*k,0), troc=m.filter(m=>m.t==="troc" && m.contre.every(([id,n])=>libre(id)>=n*x.n)).sort((a,b)=>cout(a)-cout(b))[0];
-  if (troc && !(achat && achat.p<cout(troc))) return {id:troc.id,etat:"achat",verbe:"Échange",dit:`${vendeur(troc.v)}, contre ${contre(troc)}`};
-  if (achat) return {id:achat.id,etat:"achat",verbe:"Achète",p:achat.p*(x.n||1),dit:`${vendeur(achat.v)}, ${roubles(achat.p*(x.n||1))}`};
+  if (troc && !(achat && achat.p<cout(troc))) return {id:troc.id,etat:"achat",v:troc.v,verbe:"Échange",dit:`${vendeur(troc.v)}, contre ${contre(troc)}`};
+  if (achat) return {id:achat.id,etat:"achat",v:achat.v,verbe:"Achète",p:achat.p*(x.n||1),dit:`${vendeur(achat.v)}, ${roubles(achat.p*(x.n||1))}`};
   const f=l.find(fabricable); if (f) return {id:f,etat:"achat",verbe:"Fabrique",dit:"Dans ta planque"};
   // Le troc où il te manque le moins : on ne nomme que ce qui reste à trouver.
   const reste=t=>t.contre.filter(([id,n])=>libre(id)<n*x.n), t=m.sort((a,b)=>reste(a).length-reste(b).length)[0];
@@ -50,7 +50,7 @@ export const gestesTable={
   "fiche-arret":v=>{const [i,j=0]=v.split("|"),a=S.plan.arrets[i];aide(carte(),a,a.taches[j]);},
   "points-possibles":id=>{
     const o=S.plan.options.find(x=>x.t.o.id===id);
-    ouvrir(`<h2>${e(o.t.q.nom)}</h2><p>${e(conseil(o.t))}</p>
+    ouvrir(`<header><h2>${e(o.t.q.nom)}</h2><button class="l-fermer" data-a="fermer" aria-label="Fermer">${ic("croix")}</button></header><p>${e(conseil(o.t))}</p>
       <div class="options-a">${o.candidats.map(a=>`<button data-a="autre-point" data-v="${id}|${a.id}" aria-pressed="${a===o.choix}"><b>${e(a.nom)}</b>${a===o.choix?"Sur ton trajet":"Choisir ce lieu selon ton départ"}</button>`).join("")}</div>`);
   },
 };

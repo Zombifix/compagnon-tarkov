@@ -61,11 +61,11 @@ export function poser(data, mots, plein) {
 export function bandeau(cercle) {
   const c = coffre(), n = Object.values(c.l).reduce((s, x) => s + x, 0), L = S.lecture || {};
   return `<div class="depot ${c.ex || !n ? "vide" : ""}"><div class="depot-dit">${L.cours ? `<b>Je lis ta capture</b><span>Quelques secondes</span>` : c.ex || !n ? `<b>${c.ex && !cercle ? "Ceci est un coffre d'exemple" : "Montre-moi ton coffre"}</b><span>En jeu, ouvre ton coffre et appuie sur Impr. écran. Puis touche « Mettre à jour ».</span>` : `<b>${pl(n, "objet", "objets")}</b><span>Une autre caisse ? Prends-la en photo.</span>`}</div>
-  <button class="${!cercle && (c.ex || !n) ? "grand" : "doux"}" data-a="mettre-a-jour" ${L.cours ? "disabled" : ""}>Mettre à jour</button><button class="doux" data-a="choisir-image">Choisir une image</button>${!c.ex && n ? `<button class="lien" data-a="coffre-vide">Tout effacer</button>` : ""}</div>`;
+  <div class="l-actes"><button class="${!cercle && (c.ex || !n) ? "l-btn" : "l-btn l-second"}" data-a="mettre-a-jour" ${L.cours ? "disabled" : ""}>Mettre à jour</button><button class="l-lien" data-a="choisir-image">Choisir une image</button>${!c.ex && n ? `<button class="l-lien" data-a="coffre-vide">Tout effacer</button>` : ""}</div></div>`;
 }
 export function doutes() { // ce dont je ne suis pas sûr : tu touches le bon
   const l = coffre().doute; if (!l.length || coffre().ex) return ""; const d = l[0], v = vues.get(d.k);
-  return `<div class="doute"><p><b>C'est lequel ?</b><span>${l.length > 1 ? `Encore ${l.length}` : "Le dernier"}</span></p>${v ? `<img src="${v}" alt="Ta capture">` : ""}<ul>${d.choix.map(id => `<li><button data-a="doute" data-v="${id}">${obj(id)}<b>${e(objet(id).c)}</b></button></li>`).join("")}</ul><button class="doux" data-a="doute" data-v="">Aucun</button></div>`;
+  return `<div class="doute"><p><b>C'est lequel ?</b><span>${l.length > 1 ? `Encore ${l.length}` : "Le dernier"}</span></p>${v ? `<img src="${v}" alt="Ta capture">` : ""}<ul>${d.choix.map(id => `<li><button data-a="doute" data-v="${id}">${obj(id)}<b>${e(objet(id).c)}</b></button></li>`).join("")}</ul><button class="l-lien" data-a="doute" data-v="">Aucun</button></div>`;
 }
 export const actions = {
   "choisir-image": () => Object.assign(document.createElement("input"), { type: "file", accept: "image/*", multiple: true, onchange() { recevoir(this.files); } }).click(), "coffre-vide": () => { const avant = S.etat.coffre; S.etat.coffre = { l: {}, doute: [], cases: [], ex: false, t: 0 }; S.lecture = null; S.caseCoffre = null; vues = new Map(); maj(); rendre(); dire("Coffre effacé", () => { S.etat.coffre = avant; maj(); rendre(); }); },

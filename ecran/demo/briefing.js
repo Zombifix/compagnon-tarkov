@@ -33,7 +33,7 @@ export function butin(id) {
     ${a ? `<p>${e(a.taches.filter(t => materiel(t.o) === id).map(t => t.q.nom).join(" · "))}</p>` : ""}
     ${l.map(x => `<p>${x.quand ? "Plus tard" : "Maintenant"} · ${e(x.q?.nom || x.s.n)} ×${x.n}${x.fir ? " · trouvé en raid" : ""}</p>`).join("")}
     <p>${o.p ? prix(o.p / Math.max(1,o.l * o.h)) + " par case · " + e(vendeur(o.v)) : "Prix inconnu"} · ${S.etat.coffre?.ex ? "Coffre d’exemple" : "Coffre relevé"} ×${S.etat.coffre?.l?.[id] || 0}</p>
-    <button class="grand" data-a="fermer">Revenir au raid</button><button class="doux" data-a="voir-objet" data-v="${id}">Fiche complète</button></div>`);
+    </div><footer><button class="l-btn" data-a="fermer">Revenir au raid</button><button class="l-lien" data-a="voir-objet" data-v="${id}">Fiche complète</button></footer>`);
 }
 export const actions = {
   "depart-guide": () => { S.enRaid = true; S.lieu = {}; S.inverse = S.pres = false; S.arret = 0; maj(); aller("raid", { lentille: S.pourRoute ? "route" : S.plan.arrets.length ? "guide" : "quetes" }); },
