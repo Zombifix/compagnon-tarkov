@@ -1,5 +1,5 @@
 // Je garde ça ? Une réponse franche pour chaque objet, la même dans la recherche, sur la carte et sur sa fiche.
-import { e, pl, ic } from "../outils.js"; import { S, nb, pic, obj, objet, tete, vendeur, ouvrir, besoins } from "./demo.js"; import { roubles, dispo, aTroquer, ficheCle } from "./pages.js"; import { enRaid } from "./avoir.js"; import { releve } from "./points.js"; import { coffre, combien } from "./coffre.js"; import { aReserver, compte as aGarder, trier } from "./tri.js"; import * as Raid from "./raid.js";
+import { e, pl, ic } from "../outils.js"; import { S, nb, pic, obj, objet, tete, vendeur, ouvrir, besoins } from "./demo.js"; import { roubles, dispo, aTroquer, ficheCle, vueCle } from "./pages.js"; import { enRaid } from "./avoir.js"; import { releve } from "./points.js"; import { coffre, combien } from "./coffre.js"; import { aReserver, compte as aGarder, trier } from "./tri.js"; import * as Raid from "./raid.js";
 const cases = o => o.l * o.h, parCase = o => o.p / cases(o), VAUT = 15e3, MOYEN = 8e3;
 function verdict(id) { // un mot, un nombre, une raison
   const o = objet(id), b = aReserver(id), n = b.n || b.plusTard, d = parCase(o), ai = combien(id), un = b.tous[0], pour = !un ? "" : un.q ? un.q.nom : `${un.s.n} niveau ${un.niv}`, reserve = b.n + b.plusTard + aTroquer(id).reduce((s,t) => s + t.n, 0), trop = !coffre().ex && ai > reserve;
@@ -51,5 +51,5 @@ export function surCarte(c) {
   coins = { c, n: releve(c).length, l }; return l;
 }
 // Un objet s'ouvre par-dessus l'écran où tu es : tu ne perds jamais ta page.
-const montrer = id => { S.objet = id; ouvrir(`<button class="l-fermer" data-a="fermer" aria-label="Fermer">${ic("croix")}</button><div class="fiche-objet en-feuille">${S.jeu.objets[id]?.cle ? ficheCle(id) : fiche(id)}</div>`, "un-objet"); };
-export const actions = { "voir-objet": montrer, "ma-cle-fiche": id => { Raid.actions["ma-cle"](id); montrer(id); } };
+const montrer = id => { S.objet = id; ouvrir(`<button class="l-fermer" data-a="fermer" aria-label="Fermer">${ic("croix")}</button><div class="fiche-objet en-feuille">${S.jeu.objets[id]?.cle ? ficheCle(id) : fiche(id)}</div>`, "un-objet"); if (S.jeu.objets[id]?.cle) vueCle(id); };
+export const actions = { "voir-objet": montrer, "vue-cle": v => vueCle(...v.split("|")), "ma-cle-fiche": id => { Raid.actions["ma-cle"](id); montrer(id); } };

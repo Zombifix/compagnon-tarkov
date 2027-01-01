@@ -31,6 +31,11 @@ ul.contre{display:flex;flex-wrap:wrap;gap:var(--e1)}.contre button{display:flex;
 .tete-cle{display:flex;align-items:center;gap:var(--e3);padding-right:4rem}.tete-cle>.obj{width:12rem;height:10rem;flex:none}.fiche-objet .derriere p{color:var(--clair)}
 .fiche-objet .ligne{display:flex;align-items:center;gap:var(--e2);width:100%;padding:var(--e1) 0;line-height:1.22}.fiche-objet .ligne .tete{width:5rem;height:5rem}.fiche-objet .ligne b,.fiche-objet .ligne span{display:block}.fiche-objet .ligne span{font-size:var(--t-precision);color:var(--doux)}
 .fiche-objet .pied{display:flex;justify-content:flex-start;margin-top:var(--e2)}
+/* Ses vraies photos, à droite : où elle apparaît, sa porte, la pièce. Un clic agrandit. */
+.feuille:has(.cle-photos){width:min(156rem,96vw)}.fiche-objet:has(>.cle-photos){grid-template-columns:minmax(0,34fr) minmax(0,66fr);column-gap:4rem;align-items:start}.fiche-objet>:is(.cle-dit,.cle-photos){grid-column:auto}.cle-dit{display:grid;gap:var(--e2)}.cle-photos{position:sticky;top:0;margin-right:5.6rem}.cle-photos .l-onglets{margin-bottom:1.2rem}.cle-dit .tete-cle{padding-right:0}.cle-dit .tete-cle>.obj{width:9rem;height:8rem}
+.feuille.en-plein{width:min(184rem,98vw)}.en-plein .fiche-objet:has(>.cle-photos){grid-template-columns:minmax(0,1fr)}.en-plein .cle-dit{display:none}.en-plein .cle-photos .page-wiki{aspect-ratio:auto;height:72vh}
+/* Le nom d'un lieu reste lisible sur un toit clair */
+.fiche-objet .ou-ca button[style*="url("]::before{background:linear-gradient(90deg,#12140fd9,#12140f59 50%,#12140fd9)}
 /* Un point précis : la vue du ciel en grand, 94 sur 36 */
 .feuille:has(.fiche-lieu){width:min(94rem,96vw);padding-top:0}.fiche-lieu{display:grid;gap:var(--e3)}.fiche-lieu .vue-lieu{position:relative;height:36rem;margin:0 -3.6rem}.vue-lieu>span{position:absolute;left:3.6rem;bottom:1.6rem;font-size:var(--t-nom);font-weight:700;text-shadow:0 0 .5rem #000,0 0 1.4rem #000}.vue-lieu>i{position:absolute;left:47rem;top:18rem;width:2.8rem;height:2.8rem;margin:-1.4rem 0 0 -1.4rem;border-radius:50%;background:var(--faire);border:.6rem solid var(--encre);box-shadow:0 .4rem 1rem #000c}
 .fiche-lieu .porte-la{display:flex;align-items:center;gap:var(--e3)}.fiche-lieu .porte-la .obj{width:9rem;height:8rem}.fiche-lieu .porte-la b{display:block;font-size:var(--t-nom)}.fiche-lieu .porte-la span{color:var(--doux)}
