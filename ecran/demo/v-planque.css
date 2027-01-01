@@ -1,30 +1,34 @@
-/* La ligne : planque. Seulement la mise en page ; les pièces viennent de systeme.css. */
+/* La planque : ce que tu fabriques, posé sur la table. Seulement la mise en page ; les pièces viennent de systeme.css. */
 /* Tout est borné à la page : ces noms (gens, calcul…) servent aussi ailleurs. */
 .s-fabriquer{
-.l-deux{--large:52rem}
-/* Ce qui est prêt : la seule plaque jaune */
-.finies{margin-bottom:var(--e4)}.finies ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(42rem,1fr));gap:0 var(--e5)}.finies h2{font-size:var(--t-nom);margin-bottom:var(--e1)}.finies li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--e2);align-items:center;padding:var(--e1) 0}.finies li>.l-btn{padding:1.1rem 1.8rem}.finies .obj{width:7rem;height:6rem}.finies li b,.finies li small{display:block}.finies li b{font-size:var(--t-nom)}
-.gens{display:grid;grid-template-columns:1fr 1fr;gap:.2rem .8rem}.gens button{display:flex;align-items:center;gap:1rem;min-width:0;padding:1rem .8rem;border-radius:var(--coin);line-height:1.2;transition:background .15s}.gens button:hover{background:var(--voile)}.gens [aria-pressed=true]{background:var(--choisi);color:var(--encre)}.gens [aria-pressed=true] small{color:#4a3626}
-.gens button:first-child{grid-column:1/-1}.gens .station{width:3.8rem;height:3.8rem;flex:none}.gens span{display:block;min-width:0;font-weight:700;font-size:var(--t-texte)}.gens small{display:block;font-weight:400}.gens small.pret{color:var(--faire);font-weight:700}.gens .vide{opacity:.6}
-.gens details{grid-column:1/-1}.gens summary{padding:1rem .8rem;font-weight:600;color:var(--clair);cursor:pointer}.gens details>div{display:grid;grid-template-columns:1fr 1fr;gap:.2rem .8rem}
-.fabriques:has(>.calcul:empty){grid-template-columns:minmax(0,1fr)}
-.amelio{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--e2);align-items:center}.amelio .station{width:5rem;height:5rem}.amelio b,.amelio small{display:block}
-.l-tetiere{margin-bottom:var(--e2)}
+.r-planque>.l-etal{display:flex;flex-direction:column;justify-content:safe center;gap:3.6rem;bottom:15rem}.l-etal h2{font-size:2.6rem;color:var(--clair)}
+/* Une fabrication : l'objet en grand, ce que tu gagnes, puis ce qu'il faut */
+.fabs{display:flex;flex-wrap:wrap;gap:2.4rem 4rem;margin-top:1.6rem}.fabs>li{flex:1 1 26rem;max-width:38rem;min-width:0}
+.fab{display:grid;justify-items:start;align-content:start;width:100%;text-align:left;line-height:1.2;text-shadow:var(--ombre-texte)}.fab>.obj{width:100%;height:20rem;object-fit:contain;object-position:0 100%;margin-bottom:1.4rem;filter:brightness(1.35) drop-shadow(1.6rem 1.2rem .9rem #000c);transition:filter .15s}button.fab:hover>.obj{filter:brightness(1.65) drop-shadow(1.6rem 1.2rem .9rem #000c)}
+.fab>b{font-size:3.6rem;line-height:1.1;color:var(--acquis)}.fab:is(.bof,.ferme)>b{color:var(--clair)}.fab.non>b{color:var(--danger-clair)}.fab>strong{font-size:2.6rem;line-height:1.15}.fab>small{font-size:var(--t-texte);color:var(--clair)}.fab em{font-style:normal;color:var(--choisi)}.fab.ferme>.obj{opacity:.6}
+.finies .obj{height:24rem}.finies .l-lien{margin-top:.8rem}
+.faut>li{flex:0 1 20rem}.faut .obj{height:13rem}.faut strong{font-size:2.4rem}.faut .manque .obj{filter:grayscale(.7) brightness(1.1);opacity:.6}.faut .manque>small:first-of-type{color:var(--danger-clair)}
+.p-recette{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,34rem);gap:4rem;align-items:start}.p-recette .finies .obj{height:26rem}.p-recette .finies>li{flex-basis:100%}
+.p-recette .finies b{color:inherit}
+.en-rang>.l-etal{flex-flow:row wrap;align-items:flex-end;justify-content:flex-start;align-content:safe center}.en-rang>.l-etal>section{flex:0 1 auto}.en-rang .fabs>li{flex:0 0 27rem}
+.p-atelier{display:flex;align-items:center;gap:1.6rem}.p-atelier h2{font-size:3.4rem;color:inherit}.p-atelier .station{width:5.6rem;height:5.6rem}.p-atelier .regle-niveau{margin-left:2.4rem}
 .regle-niveau{display:flex;align-items:center;gap:var(--e2);font-weight:700}.regle-niveau button{display:grid;place-items:center;width:4.4rem;height:4.4rem;border-radius:.4rem;background:var(--voile);font-size:var(--t-nom)}.regle-niveau button:disabled{opacity:.4}
-/* La liste à gauche, le calcul de la ligne choisie à droite */
-.fabriques{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,48rem);gap:var(--e4);align-items:start}
-.mes-crafts{container-type:inline-size;min-width:0;overflow:visible!important}.mes-crafts>.l-titre:first-child{margin-top:0}.mes-crafts>.l-titre.non{color:var(--danger-clair)}.mes-crafts>.note{margin-top:var(--e3)}
+.l-phrase>p.vert{color:var(--acquis)}
+/* En bas : les ateliers qui tournent, et la suite de ta planque */
+.r-planque .l-pied{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1.6rem 4rem}.p-ateliers{display:flex;flex-wrap:wrap;align-items:center;gap:1.2rem 3.4rem;font-weight:600}
+.vend{display:grid;grid-template-columns:5.6rem minmax(0,auto);gap:1.4rem;align-items:center;text-align:left;line-height:1.2;opacity:.8;transition:opacity .15s}.vend:is(:hover,[aria-pressed=true],.pret){opacity:1}.vend .station,.amelio .station{width:5.6rem;height:5.6rem;padding:.8rem;border-radius:50%;background:var(--creux)}.vend b{display:block;font-size:var(--t-nom);line-height:1.15}.vend small{font-size:var(--t-texte);font-weight:400;color:var(--clair)}.vend.pret small{color:var(--faire);font-weight:700}.vend[aria-pressed=true] b{color:var(--faire)}.vend[aria-pressed=true] .station{box-shadow:0 0 0 .3rem var(--faire)}.vend.vide{opacity:.55}
+.amelio{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:1.4rem;align-items:center;line-height:1.2}.amelio b{display:block;font-size:var(--t-nom);line-height:1.15}.amelio small{font-size:var(--t-texte);color:var(--clair)}
+/* Le détail : tous les ateliers et toutes les recettes, ou le calcul d'une seule */
+.l-detail>section>ul{container-type:inline-size}.l-detail .l-titre:first-child{margin-top:0}.l-titre.non{color:var(--danger-clair)}
+.gens{display:grid;grid-template-columns:repeat(auto-fill,minmax(24rem,1fr));gap:1.6rem 2rem;margin-top:1.2rem}
 .craft{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(9rem,auto);gap:var(--e1) var(--e3);align-items:center;width:100%;padding:1.2rem 0}li+li>.craft{border-top:.1rem solid var(--filet)}.craft .q-nom{min-width:0;line-height:1.25}.craft .q-nom b{display:block;font-size:var(--t-nom)}.craft .q-nom small{display:block}.craft small em{font-style:normal;color:var(--choisi)}
 .craft .l-brin{gap:1.1rem}.craft .l-brin li{width:5.2rem;height:5.2rem}.craft .l-brin .obj{width:3.8rem;height:3.8rem}.craft .l-brin li+li::before{width:1.1rem}
 .gain-craft{text-align:right}.gain-craft b{display:block;font-size:var(--t-nom);color:var(--acquis)}.gain-craft small{display:block}.craft.bof .gain-craft b{color:var(--doux)}.craft.non .gain-craft b{color:var(--danger-clair)}.craft.ferme{opacity:.62}
 .craft:hover .q-nom b,.craft.vu .q-nom b{color:var(--faire)}.craft.vu .l-brin li{border-color:var(--faire)}
 @container (max-width:72rem){.craft{grid-template-columns:minmax(0,1fr) auto}.craft .q-nom{grid-area:1/1}.craft .gain-craft{grid-area:1/2}.craft .l-brin{grid-area:2/1/3/3}}
-.calcul{position:sticky;top:0;display:grid;gap:var(--e2);max-height:calc(100vh - 22rem);overflow:auto}.calcul:empty{display:none}
-.calcul header{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--e2);align-items:center}.calcul header>.obj{width:10rem;height:8rem}.calcul h2{font-size:var(--t-nom)}
-.calcul .verdict{font-size:var(--t-groupe);font-weight:700;line-height:1.15}.calcul .verdict.bon{color:var(--acquis)}.calcul .verdict.bof{color:var(--doux)}.calcul .verdict.non{color:var(--danger-clair)}
-.calcul .garde-un{display:flex;gap:1.2rem;font-size:var(--t-precision);font-weight:600;color:var(--choisi)}.garde-un .ic{flex:none}
+.calcul{display:grid;gap:var(--e2)}.garde-un{display:flex;gap:1.2rem;font-size:var(--t-precision);font-weight:600;color:var(--choisi)}.garde-un .ic{flex:none}
 .addition>div{display:flex;align-items:center;justify-content:space-between;gap:var(--e2);padding:.8rem 0}.addition>div+div{border-top:.1rem solid var(--filet)}.addition dt{display:grid;grid-template-columns:4rem minmax(0,1fr);gap:0 1.2rem;align-items:center;line-height:1.22;font-size:var(--t-precision)}.addition dt>:is(.obj,.tete){grid-row:span 2;width:4rem;height:3.8rem}.addition dt>.tete{height:4rem}.addition dt small{grid-column:2}.addition dd{margin:0;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}.addition .plus dd{color:var(--acquis)}.addition .ai dd{color:var(--doux)}
-.calcul>.l-btn{justify-self:start;white-space:normal}
-@container page (max-width:142rem){.fabriques{display:flex;flex-direction:column;align-items:stretch}.calcul{position:sticky;bottom:-3rem;top:auto;max-height:30rem;z-index:3;margin-inline:-2rem;padding:3.4rem 2rem 2.6rem;background:linear-gradient(#14150f00,var(--nuit) 2.4rem)}.calcul>header{order:-2}.calcul>:is(.l-btn,.garde-un){order:-1}.mes-crafts{padding-bottom:var(--e3)}}
-@container page (max-width:100rem){.l-deux>.l-fil{order:2}}
+@container page (max-width:140rem){.r-planque>.l-etal{gap:2rem;bottom:auto}.fabs{gap:1.6rem 2.4rem;margin-top:1rem}.fabs>li{flex-basis:20rem}.fab>.obj{height:11rem;margin-bottom:.8rem}.fab>b{font-size:2.8rem}.fab>strong{font-size:2.4rem}.finies .obj{height:13rem}.faut>li{flex-basis:15rem}.p-recette{grid-template-columns:minmax(0,1fr) minmax(0,26rem);gap:2.4rem}.p-recette .finies .obj{height:15rem}.faut .obj{height:9rem}.vend{grid-template-columns:4.4rem auto;gap:1rem}.vend .station,.amelio .station{width:4.4rem;height:4.4rem;padding:.6rem}}
+@container page (max-width:140rem){.l-etal:has(>section+section) .fab>.obj{height:9rem}.l-etal:has(>section+section) .finies .obj{height:10rem}.finies .l-lien{margin-top:.2rem}.en-rang .fabs>li{flex-basis:20rem}}
+@container page (max-width:110rem){.fabs{gap:1.2rem 1.6rem}.fabs>li{flex-basis:20%}.faut>li{flex-basis:28%}.faut .obj{height:7.4rem}.p-recette{grid-template-columns:minmax(0,1fr) minmax(0,21rem);gap:1.6rem}.gens{grid-template-columns:repeat(auto-fill,minmax(20rem,1fr))}}
 }

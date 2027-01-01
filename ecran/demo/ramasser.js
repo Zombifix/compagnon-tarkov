@@ -66,7 +66,7 @@ function pied(r, l) { const la = vu(r); return [...l].sort((a, b) => (b.l[0].nom
 function ecran(p, neuf) {
   const c = carte(), r = selection(c), l = tous(r), scene = lieu({ c: "r-ramasser", vue: `<div class="r-carte"></div>`, ...phrase(), actes: `<button class="l-btn l-second" data-a="choix-carte">Changer de carte</button>`, pied: pied(r, l), detail: `<div class="r-liste">${liste()}</div>` });
   if (neuf || !M || !$(".r-carte", p)) { p.innerHTML = scene; M = new Carte($(".r-carte", p)); } else relieu(p, scene);
-  const u = parseFloat(getComputedStyle(document.documentElement).fontSize); M.libre = [0, 0, 0, 0]; M.air = [9 * u, 8 * u, 5 * u, 8 * u];
+  const u = parseFloat(getComputedStyle(document.documentElement).fontSize); M.libre = [0, 0, innerWidth < 1400 ? 5 * u : 0, 0]; M.air = [9 * u, 8 * u, 5 * u, 8 * u];
   M.montrer(c.id); M.lieux = c.lieux; M.poser(poses()); M.viser(vises(), { max: S.ramasse ? 1.1 : .8, doux: !neuf });
 }
 export const vues = { "butin/ramasser": ecran };
