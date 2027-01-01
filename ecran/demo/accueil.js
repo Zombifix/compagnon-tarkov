@@ -41,7 +41,7 @@ function ordre(l) { const suites = l => l.length < 2 ? [l] : l.flatMap((x, i) =>
 const SANS_ORDRE = new Set(["boss", "objet", "argent"]);
 function scene(x) { // pas de numéro : l'ordre exact dépend de ton entrée, il vient avec tes quêtes
   const suite = !SANS_ORDRE.has(x.genre) && x.points.length > 1, l = suite ? ordre(x.points.map(p => ({ ...p, p: ou(x.c.id, p), jeu: p }))).map(p => p.jeu) : x.points;
-  return plan(x.c.id, l.map(p => ({ p, n: "", nom: p.nom })), { trajet: suite, marge: [7, 16, 5, 10] });
+  return plan(x.c.id, l.map(p => ({ p, n: "", nom: p.nom, sous: p.sous })), { trajet: suite, marge: [7, 16, 5, 10] });
 }
 // ---------- L'écran : le raid conseillé en plein sur sa carte, les deux autres et ce qui presse en bas ----------
 const ROLES = { utile: "Le raid qui te sert le plus", sur: "Le plus sûr", autre: "Pour changer", chasse: "À tuer ensemble", partage: "À vous partager" };
