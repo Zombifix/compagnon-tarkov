@@ -141,14 +141,14 @@ export function mettreEnForme(S, trad) {
       return { id: e.id, brut: e.name, nom: en, en, camp: e.faction, ...pt(e.position), courant: !!e.switches?.length, photo: ph ? { u: ph.u, w: ph.w, h: ph.h } : null,
         toujours: w ? w.toujours : null, unique: !!w?.unique, coop: /co-?op/i.test(en), condition: w?.condition ? (trad.conditions[w.condition] ?? w.condition) : "", courte: trad.courtes[w?.condition] || "" };
     }).filter(Boolean);
-    c.locks.forEach(l => utiles.add(l.key));
+    const serrures = c.locks.filter(l => l.lockType === "door" || l.lockType === "trunk"); serrures.forEach(l => utiles.add(l.key)); // la source y mêle aussi des caisses et des interrupteurs
     return { id, nom: PAGES[id] || c.name, duree: c.raidDuration, plan: { transform: plan.transform, rotation: plan.coordinateRotation || 0, bornes: plan.bounds, bornesSvg: plan.svgBounds || plan.bounds,
         tuiles: plan.tilePath || null, taille: plan.tileSize || 256, svg: plan.svgPath || null, calque: plan.svgLayer || null, min: plan.minZoom, max: plan.maxZoom, auteur: plan.author,
         etages: (plan.layers || []).filter(l => l.extents).map(l => ({ nom: trad.etages[l.name] || l.name, calque: l.svgLayer, zones: l.extents })) },
       lieux: (plan.labels || []).map(l => ({ nom: l.text.replace(/^\S - /, ""), x: l.position[0], z: l.position[1], bas: l.bottom ?? null, haut: l.top ?? null })),
       boss, sorties: sorties.filter(s => !s.nom.includes("_")), // un nom de code : sortie dont on ne sait rien, on n'y envoie personne
-      serrures: c.locks.map(l => ({ cle: l.key, type: l.lockType, courant: l.needsPower, ...pt(l.position) })),
-      mines: c.hazards.map(h => ({ type: h.hazardType, zone: h.outline.map(p => [+p.x.toFixed(1), +p.z.toFixed(1)]) })),
+      serrures: serrures.map(l => ({ cle: l.key, type: l.lockType, courant: l.needsPower, ...pt(l.position) })),
+      mines: c.hazards.filter(h => h.outline && h.hazardType !== "flame").map(h => ({ type: h.hazardType, zone: h.outline.map(p => [+p.x.toFixed(1), +p.z.toFixed(1)]) })),
       apparitions: c.spawns.filter(s => s.sides.some(x => x === "pmc" || x === "all") && s.categories.includes("player")).map(s => pt(s.position)), scavs: zonesScavs(c.spawns, plan.bounds) };
   }).filter(Boolean);
   const connues = new Set(cartes.map(c => c.id));
@@ -222,5 +222,7 @@ export async function charger(cache, dossierTrad) {
   const cles = [...new Set(Object.values(S.objets.donnees.data.items).filter(o => o.types.includes("keys")).map(o => titreWiki(o.wikiLink)).filter(Boolean))];
   S.wiki = await source(cache, "wiki", 24 * H, () => wiki(titres, cles), d => Object.keys(d.quetes).length > 300 && !!d.cles);
   const trad = { legendes: {}, conditions: {}, courtes: {}, etages: {}, noms: {}, consignes: lire(path.join(dossierTrad, "consignes.json")) || {}, saison: lire(path.join(dossierTrad, "saison2.json")), ...lire(path.join(dossierTrad, "fr.json")) };
-  return mettreEnForme(S, trad);
+  const bon = path.join(cache, "jeu.json"); // une source qui change de format casse la mise en forme : on rend la dernière bonne version
+  let jeu; try { jeu = mettreEnForme(S, trad); } catch (e) { jeu = lire(bon); if (!jeu) throw e; jeu.fraicheur.pannes.push("format : " + e.message); return jeu; }
+  ecrire(bon, jeu); return jeu;
 }
