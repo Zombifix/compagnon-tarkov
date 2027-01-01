@@ -179,7 +179,7 @@ export function rendre(p, neuf) {
 }
 const dire = () => { const x = PHRASES[S.lentille](); $("#page .l-phrase").innerHTML = phrase({ ...x, actes: `${x.actes || ""}<button class="l-btn l-second" data-a="raid-fini">Raid fini</button>` }); };
 function cadre() { // en plus de ce que couvrent l'en-tête et la phrase : un peu d'air autour des repères
-  const r = parseFloat(getComputedStyle(document.documentElement).fontSize), petit = $("#terrain").clientWidth < 140 * r; M.libre = [0, 0, 0, 0];
+  const r = parseFloat(getComputedStyle(document.documentElement).fontSize), petit = $("#terrain").clientWidth < 140 * r; M.libre = [0, 0, petit ? 5 * r : 0, 0];
   M.petit = petit; M.air = (petit ? [7, 12, 4, 12] : S.lentille === "guide" || S.lentille === "route" ? [8, 22, 7, 20] : [S.lentille === "butin" && !Points.precis() ? 16 : 7, 9, 6, 9]).map(v => v * r);
 }
 export const menu = () => Object.entries(COUCHES).filter(([id]) => id === "guide" ? S.plan.arrets.length : id !== "route" && (id !== "cachettes" || Caches.existe())).map(([id, c]) => [id, c.nom]), zonesDe = nom => zones().filter(z => z.b.nom === nom);
