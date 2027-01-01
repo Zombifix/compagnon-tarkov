@@ -58,7 +58,7 @@ function gauche() {
   const h = chez().map(id => id === ICI ? bouton(id, "k-story", `<i class="k-vue">${li("lieu")}</i>`, "Histoire", chapitres) : id === SANS ? bouton(id, "k-lieu", `<i class="k-vue">${li("lieu")}</i>`, "Sans carte", pl(sur(id).length + fil(id).length, "mission"))
     : vue.carte ? bouton(id, "k-lieu", `<i class="k-vue" style="background-image:url(${fichier(id, 1)})"></i>`, court(carte(id)), pl(faisables(id) + fil(id).length, "mission")) : bouton(id, "", tete(id), vendeur(id), "")).join("");
   for (const n of document.querySelectorAll(".k-sellers")) n.innerHTML = h;
-  $(".k-tri").innerHTML = [["", "Par vendeur"], ["carte", "Par carte"]].map(([v, t]) => `<button data-a="k-tri" data-v="${v}" aria-pressed="${vue.carte === !!v}">${t}</button>`).join("");
+  for (const n of document.querySelectorAll(".k-tri")) n.innerHTML = [["", "Par vendeur"], ["carte", "Par carte"]].map(([v, t]) => `<button data-a="k-tri" data-v="${v}" aria-pressed="${vue.carte === !!v}">${t}</button>`).join("");
 }
 function milieu() {
   $(".k-list").innerHTML = `<header><h2>${e(vue.chez === ICI ? "Histoire principale" : vue.chez === SANS ? "Sans carte" : vue.carte ? court(carte(vue.chez)) : vendeur(vue.chez))}</h2><p></p></header>
@@ -140,7 +140,7 @@ function missions(p) {
   const la = new Set(ouvertes().map(q => q.id)), V = chez(); for (const id of coches) if (!la.has(id)) coches.delete(id);
   if (!V.includes(vue.chez)) vue.chez = V.find(id => contient(id, vue.m)) || vue.carte && V[0] || tous().find(id => qs(id).some(q => duRaid().has(q.id))) || tous()[0]; // d'abord chez qui ton raid compte
   if (!contient(vue.chez, vue.m)) { vue.m = premiere(); vue.o = null; }
-  p.innerHTML = lieu({ c: "k-root", titre: "", vue: `<div class="k-scene" aria-label="Lieu de la mission"></div>`, pied: `<nav class="k-sellers" aria-label="Vendeurs ou cartes"></nav>`,
+  p.innerHTML = lieu({ c: "k-root", titre: "", vue: `<div class="k-scene" aria-label="Lieu de la mission"></div>`, pied: `<div class="l-onglets k-tri" role="group" aria-label="Ranger les missions"></div><nav class="k-sellers" aria-label="Vendeurs ou cartes"></nav>`,
     detail: `<div class="l-onglets k-tri" role="group" aria-label="Ranger les missions"></div><nav class="k-sellers" aria-label="Vendeurs ou cartes"></nav><div class="k-list"></div><footer class="k-bar" hidden><p role="status"><b></b><span></span></p><button class="l-btn" data-a="d-rendre">C'est rendu</button><button class="l-lien" data-a="d-vider">Tout décocher</button></footer>` });
   gauche(); milieu(); droite(); suivre(); montrer();
 }
@@ -155,9 +155,9 @@ function aller(v) {
 function trier(v) {
   if (vue.carte === !!v) return;
   vue.carte = !!v; localStorage.setItem("missions-tri", v); vue.chez = chez().find(id => contient(id, vue.m)); if (!vue.chez) { vue.chez = chez()[0]; vue.m = premiere(); vue.o = null; }
-  gauche(); milieu(); droite(); suivre(); $(`.k-tri [data-v="${v}"]`).focus({ preventScroll: true });
+  gauche(); milieu(); droite(); suivre(); $(`${S.plus ? ".l-detail" : ".l-pied"} .k-tri [data-v="${v}"]`).focus({ preventScroll: true });
   montrer();
-  if (!matchMedia("(prefers-reduced-motion:reduce)").matches) for (const x of [...document.querySelectorAll(".l-detail .k-sellers>button"), $(".k-list")]) x.animate({ opacity: [.3, 1] }, { duration: 180, easing: "ease-out" });
+  if (!matchMedia("(prefers-reduced-motion:reduce)").matches) for (const x of [...document.querySelectorAll(".k-sellers>button"), $(".k-list")]) x.animate({ opacity: [.3, 1] }, { duration: 180, easing: "ease-out" });
 }
 function yAller(v) {
   const [c, m, o] = v.split("|"), q = quete(m); if (S.carte !== c) versCarte(c);

@@ -5,7 +5,7 @@
 .k-scene .k-map{position:absolute;inset:0;background:center/cover;filter:var(--calme)}
 .k-scene .titre-lieu{left:auto;right:4.8rem;top:calc(var(--tete) + 3.2rem);padding:0;background:none;text-align:right;flex-direction:column;align-items:flex-end;gap:2rem}.k-scene .titre-lieu h2{display:flex;flex-direction:column-reverse;font-size:4rem;line-height:1.1;text-shadow:var(--ombre-texte)}.k-scene .titre-lieu small{margin:.4rem 0 0;font-size:var(--t-nom);font-weight:600}
 .k-scene .pile{background:#14150fd9;text-align:left}
-.k-scene .mini-carte{left:auto;right:4.8rem;bottom:15rem;scale:.72;transform-origin:right bottom}.k-scene .legende{right:auto;left:40rem;bottom:15rem;background:none;text-shadow:var(--ombre-texte)}
+.k-scene .mini-carte{left:auto;right:4.8rem;bottom:20rem;scale:.72;transform-origin:right bottom}.k-scene .legende{right:auto;left:40rem;bottom:20rem;background:none;text-shadow:var(--ombre-texte)}
 .k-alone{display:grid;justify-items:center;align-content:center;gap:1.6rem;height:100%;padding:3rem;text-align:center}.k-alone .tete{width:20rem;height:20rem;border-radius:50%}.k-alone .obj{width:26rem;height:20rem;object-fit:contain;filter:brightness(1.3) drop-shadow(1.6rem 1.2rem .9rem #000c)}
 /* la phrase : pour qui, avec quoi, ce que tu gagnes */
 .k-root .l-phrase>p.l-apres{font-size:var(--t-nom);font-weight:400}.k-root .l-phrase>p.l-apres b{color:#fff}
@@ -16,7 +16,7 @@
 .k-sellers{display:flex;flex-wrap:wrap;gap:1.4rem 2.6rem}.k-sellers>button{display:flex;align-items:center;gap:1.2rem;text-align:left;line-height:1.15;opacity:.7;transition:opacity .15s}.k-sellers>button:is(:hover,[aria-current=true]){opacity:1}.k-sellers :is(.tete,.k-vue){flex:none;width:5.6rem;height:5.6rem;border-radius:50%;background:var(--creux) center/cover}.k-vue{display:grid;place-items:center}.k-vue .i{width:2.4rem;height:2.4rem}
 .k-sellers b{display:block;font-size:var(--t-texte);font-weight:600}.k-sellers small{display:none;font-size:var(--t-precision);color:var(--clair);white-space:nowrap}.k-sellers [aria-current=true] b{color:var(--faire);font-size:var(--t-nom);font-weight:700}.k-sellers [aria-current=true] small{display:block}.k-sellers [aria-current=true]>:is(.tete,.k-vue){box-shadow:0 0 0 .3rem var(--faire)}
 .k-sellers em{margin-left:.6rem;font-size:var(--t-precision);color:var(--choisi);white-space:nowrap}.k-sellers em .i{width:1.6rem;height:1.6rem;vertical-align:-.2rem}.k-sellers .k-done small{color:var(--acquis)}
-.l-pied .k-sellers{flex-wrap:nowrap;justify-content:space-between;overflow-x:auto;scrollbar-width:none;padding:.4rem}.l-pied .k-sellers>button{flex:none}.l-detail .k-sellers{gap:1.2rem 1.6rem}.l-detail .k-sellers b:not([aria-current=true] b){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.l-pied .k-tri{margin-bottom:1.4rem}.l-pied .k-sellers{flex-wrap:nowrap;justify-content:space-between;overflow-x:auto;scrollbar-width:none;padding:.4rem}.l-pied .k-sellers>button{flex:none}.l-detail .k-sellers{gap:1.2rem 1.6rem}.l-detail .k-sellers b:not([aria-current=true] b){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* la liste */
 .k-list header h2{font-size:3.8rem}.k-list header p{margin-top:.4rem;color:var(--clair)}.k-list header p.k-done{color:var(--acquis)}.k-list>.k-pas{display:block;margin-top:1.2rem}.k-list>.k-pas:empty{display:none}.k-list .l-titre{margin:2.8rem 0 1rem}
 .k-list .l-ligne{--d:4.6rem;--trait:0}.k-row{padding:0 0 1.2rem calc(var(--d) + var(--e2));min-height:calc(var(--d) + 1.6rem)}.k-row .l-n{border-width:.3rem;background:none}
