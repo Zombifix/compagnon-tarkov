@@ -64,8 +64,8 @@ function pourJouer(id) {
   if (o.f === "cles") { const k = C.bilanCles(S.jeu, S.etat, S.an).find(k => k.id === id); return k && !/vendre|Rien sans/.test(C.verdictCle({ ...k, aMoi: true }).mot) ? 1 : 0; }
   return 0;
 }
-// Ce que la planque brûle pour tourner : essence, filtres à air, filtres à eau. Aucune liste de travaux ne le dit.
-const BRULE = { "5d1b371186f774253763a656": "5d3b396e33c48f02b81cd9f3", "5d1b36a186f7742523398433": "5d3b396e33c48f02b81cd9f3", "5d1b2f3f86f774252167a52c": "5d494a315b56502f18c98a0a", "5d1b385e86f774252167b98a": "5d484fc8654e760065037abf" };
+// Ce que la planque prend pour tourner : essence, filtres à air, filtres à eau, cartes graphiques de la ferme à Bitcoin. Aucune liste de travaux ne le dit.
+const BRULE = { "57347ca924597744596b4e71": "5d494a445b56502f18c98a10", "5d1b371186f774253763a656": "5d3b396e33c48f02b81cd9f3", "5d1b36a186f7742523398433": "5d3b396e33c48f02b81cd9f3", "5d1b2f3f86f774252167a52c": "5d494a315b56502f18c98a0a", "5d1b385e86f774252167b98a": "5d484fc8654e760065037abf" };
 // L'histoire principale n'est dans aucune liste de quêtes. La carte vierge sert à fabriquer ton entrée au Terminal, et ne s'achète plus (wiki, 30/12/2026).
 const HISTOIRE = { "67c031b79320f644db06f456": "The Ticket, la fin de l'histoire" };
 const prendre = (libres, n, fir) => { const p = libres.filter(c => !fir || c.fir !== false).sort((a, b) => fir ? 0 : (a.fir === true) - (b.fir === true)).slice(0, n); for (const c of p) libres.splice(libres.indexOf(c), 1); return p; };
@@ -152,7 +152,7 @@ const dans = (l, x) => l.indexOf(x), ligneC = (g, l, dit, droite) => `<li><butto
 const vieux = g => !!relecture() && !g.some(frais); // vu avant que ton coffre change
 // Pourquoi un objet part : jamais un conseil sans raison.
 const raisonVente = (g, l) => { const c = g[0], plusTard = besoins(c.id, true).tous.some(b => !compte(c.id, b)); return c.trop || (c.rate ? `Pas trouvé en raid, ne compte pas pour ${e(c.rate)}` : l.some(x => x.id === c.id && x.k !== "vendre") ? "En trop, tu en gardes assez" : objet(c.id).f === "cles" ? "Plus aucune quête derrière sa porte" : plusTard ? "Tu le rachèteras le jour où il servira" : "Ni quête, ni planque, ni bon échange"); };
-const GARDE = { quete: x => x.quete ? "Coche jaune du jeu, réservé à une quête" : `Pour ${x.dit}`, planque: x => `Pour ${x.dit}`, tard: x => x.t ? x.dit : `Plus tard, pour ${x.dit}`, troc: x => `À échanger contre ${x.dit}, chez ${vendeur(x.t.v)}`, craft: x => `À transformer en ${x.dit}`, cercle: () => "Dans ton offrande", joue: x => x.mot || (ARGENT[x.id] ? "Ton argent" : objet(x.id).t.includes("common-container") ? "Range le reste" : "Pour tes raids"), doute: () => "Dis-moi lequel c'est" };
+export const GARDE = { quete: x => x.quete ? "Coche jaune du jeu, réservé à une quête" : `Pour ${x.dit}`, planque: x => `Pour ${x.dit}`, tard: x => x.t ? x.dit : `Plus tard, pour ${x.dit}`, troc: x => `À échanger contre ${x.dit}, chez ${vendeur(x.t.v)}`, craft: x => `À transformer en ${x.dit}`, cercle: () => "Dans ton offrande", joue: x => x.mot || (ARGENT[x.id] ? "Ton argent" : objet(x.id).t.includes("common-container") ? "Range le reste" : "Pour tes raids"), doute: () => "Dis-moi lequel c'est" };
 // À quoi sert ce que tu gardes, que ce soit pour maintenant ou pour plus tard.
 const FAMILLES = { doute: "Pas sûr", quete: "Tes quêtes", planque: "Ta planque", cercle: "Le cercle des cultistes", troc: "Tes échanges", craft: "Tes fabrications", joue: "Tes raids" };
 const famille = c => c.k !== "tard" ? c.k : c.t ? "troc" : c.b?.s ? "planque" : "quete";
