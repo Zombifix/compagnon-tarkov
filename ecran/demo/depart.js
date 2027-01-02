@@ -43,7 +43,7 @@ const poches = id => { const n = cases(id) || 0, k = larges(n); return S.G.g[id]
 // Tes poches et ta boîte dépendent de ton édition du jeu. Sans réponse, celles d'Unheard, relevées dans grilles.json.
 const mesPoches = () => (S.etat.edition || "Unheard") === "Unheard" ? S.G.poches : [0, 1, 2, 3].map(x => [x, 0, 1, 1]), maBoite = () => ({ "Standard": [[0, 0, 2, 2]], "Left Behind": [[0, 0, 2, 2]], "Prepare for Escape": [[0, 0, 3, 2]] })[S.etat.edition] || S.G.boite;
 function ecran(p) {
-  const c = carte(), k = tenue(), R = S.pourRoute && trajet(), s = S.tour.sortie; if (k.trouve && k.casque) k.casque.hasard = true;
+  const c = carte(), k = tenue(), R = S.pourRoute ? trajet() : null, s = S.tour.sortie; if (k.trouve && k.casque) k.casque.hasard = true;
   const l = [...S.materielRaid, ...pourSortir(s)].map(aPrendre).sort((a, b) => (a.etat === "ok") - (b.etat === "ok")), achats = PORTEES.concat("chargeur").map(c => k[c]).filter(x => x && x.m.t !== "coffre" && !x.hasard), [titre, sous] = phrase(l, achats), verif = k.dit.match(/Vérifie .+/)?.[0], quetes = S.etat.filtres.quetes && S.plan.quetes.length;
   const nomme = x => `${x.id === EUROS ? `${x.n} €` : (x.quoi === "cle" ? "Clé " : x.n > 1 ? `${x.n} ` : "") + objet(x.id).c}, ${x.sortie && x.etat === "ok" ? "pour payer ta sortie" : x.dit.replace(/^./, m => m.toLowerCase())}`, note = x => ({ ...x, note: nomme(x) });
   const pour = l.filter(x => x.sortie).map(note), boite = l.filter(x => x.quoi === "cle").map(note), dedans = l.filter(x => !x.sortie && x.quoi !== "cle").map(note), piles = k.balle && (k.balle.m.t === "coffre" ? k.balle.n : Math.ceil(k.balle.n / 60));

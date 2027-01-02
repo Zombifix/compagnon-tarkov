@@ -1,6 +1,6 @@
-// Le logiciel, lancé par demarrage.mjs : une fenêtre sur le second écran. Il ne touche jamais au jeu : ni ses fichiers, ni son écran, ni ses touches.
+// Le logiciel, lancé par demarrage.mjs : une fenêtre sur le second écran. Il ne touche jamais au jeu : ni ses fichiers, ni ses touches. Il ne photographie l'écran que si tu as choisi ta propre touche, et seulement quand tu appuies dessus.
 // Il demande seulement à Windows si le programme du jeu tourne, pour s'ouvrir et se fermer avec lui.
-import { app, BrowserWindow, WebContentsView, ipcMain, session, shell, screen, dialog, clipboard } from "electron";
+import { app, BrowserWindow, WebContentsView, ipcMain, session, shell, screen, dialog, clipboard, globalShortcut, desktopCapturer } from "electron";
 import path from "node:path"; import { execFile, spawn } from "node:child_process"; import { fileURLToPath } from "node:url";
 import { creerServeur, ecouter } from "./serveur.mjs"; import { brancherVolet } from "./volet.mjs"; import { journal } from "./maj.mjs";
 const ICI = path.dirname(fileURLToPath(import.meta.url)), LOCAL = process.env.TARKOV_LOCAL || path.join(ICI, "..", "local"), DEPUIS_JEU = process.argv.includes("--depuis-jeu"), CLASSIQUE = process.argv.includes("--classique");
@@ -31,8 +31,8 @@ app.whenReady().then(async () => {
 function suivreCaptures(base) {
   let minuteur = null, vue = null, occupe = false, encore = false, guet = null;
   const lire = async () => { if (!await clipboard.has("image/png")) return null; const x = (await clipboard.read()).find(x => x.types.includes("image/png")); return x ? Buffer.from(await (await x.getType("image/png")).arrayBuffer()) : null; };
-  ipcMain.handle("captures:suivre", async (e, oui) => {
-    if (!e.senderFrame?.url.startsWith(base)) return false; clearInterval(minuteur); minuteur = null; guet?.kill(); guet = null; if (!oui) return true;
+  ipcMain.handle("captures:suivre", async (e, oui, touche) => {
+    if (!e.senderFrame?.url.startsWith(base)) return false; globalShortcut.unregisterAll(); clearInterval(minuteur); minuteur = null; guet?.kill(); guet = null; if (!oui) return true;
     try { vue = await lire(); } catch (err) { noter("Captures : " + err.message); throw err; }
     clearInterval(minuteur); const regarder = async () => {
       if (!fenetre) return; if (occupe) { encore = true; return; } occupe = true;
@@ -42,8 +42,15 @@ function suivreCaptures(base) {
       } catch (err) { noter("Captures : " + err.message); } finally { occupe = false; if (encore) { encore = false; regarder(); } }
     };
     // Windows numérote chaque copie : on lit l'image dès que le numéro change, donc deux photos rapprochées comptent toutes les deux. Si ce guetteur s'arrête, on regarde toutes les 2 secondes comme avant.
-    const moi = guet = guetter(regarder, () => { if (guet === moi) { guet = null; minuteur = setInterval(regarder, 2000); } }); return true;
+    const moi = guet = guetter(regarder, () => { if (guet === moi) { guet = null; minuteur = setInterval(regarder, 2000); } }); return !touche || poserTouche(String(touche)) || "prise";
   });
+}
+// Ta propre touche : Windows la réserve à l'app, qui photographie l'écran où est ta souris, comme Discord. Aucune touche n'est envoyée au jeu.
+function poserTouche(touche) { try { return globalShortcut.register(touche, () => photographier().catch(err => noter("Captures : " + err.message))); } catch { return false; } }
+async function photographier() {
+  const d = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()), cote = n => Math.round(n * d.scaleFactor);
+  const s = (await desktopCapturer.getSources({ types: ["screen"], thumbnailSize: { width: cote(d.size.width), height: cote(d.size.height) } })).find(x => x.display_id === String(d.id)); if (!s || s.thumbnail.isEmpty()) throw new Error("l'écran n'a pas pu être photographié");
+  fenetre?.webContents.send("captures:neuve", s.thumbnail.toPNG(), true);
 }
 const GUET = `Add-Type -Namespace W -Name C -MemberDefinition '[DllImport("user32.dll")]public static extern uint GetClipboardSequenceNumber();';$p=[Diagnostics.Process]::GetProcessById([int]$env:COMPAGNON_PID);$a=[W.C]::GetClipboardSequenceNumber();while(!$p.HasExited){$n=[W.C]::GetClipboardSequenceNumber();if($n -ne $a){$a=$n;[Console]::Out.WriteLine($n)};Start-Sleep -Milliseconds 120}`;
 function guetter(change, fini) {

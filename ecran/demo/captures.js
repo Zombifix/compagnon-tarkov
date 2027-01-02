@@ -174,3 +174,10 @@ export function grilles(l, pas, im, vides = [], flous = []) {
 }
 // Ce qu'une photo montre : tes quêtes, ton coffre, les deux à la fois, ou rien de connu. « tasks » : la page des quêtes y est écrite. « plein » : tout l'écran a été pris, deux objets isolés n'y prouvent rien.
 export const sorte = (tasks, data, plein) => tasks ? !data.erreur && (data.coffre || data.l.length >= 10) ? "deux" : "quetes" : !data.erreur && (data.coffre || data.petites.length || data.nues.length || data.l.length >= (plein ? 6 : 2)) ? "coffre" : "rien";
+const SEULES = /^(F(?!12$)\d+|PrintScreen|Insert|Scrolllock|num\d)$/;
+// Windows garde F12 pour lui.
+// L'appui, écrit comme Electron l'attend. Rien si cette touche sert déjà à jouer ou à écrire : prise par l'app, elle ne répondrait plus dans le jeu.
+export function appui({ key = "", code = "", ctrlKey, altKey, shiftKey, metaKey }) {
+  const k = key === "ScrollLock" ? "Scrolllock" : /^Numpad\d$/.test(code) ? "num" + code.at(-1) : /^[a-z]$/i.test(key) ? key.toUpperCase() : key, avec = [ctrlKey && "Control", altKey && "Alt", shiftKey && "Shift"].filter(Boolean);
+  if (metaKey || altKey && k === "F4" || !(SEULES.test(k) || /^[A-Z]$/.test(k) && avec.length > 1)) return null; return [...avec, k].join("+");
+}

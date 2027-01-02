@@ -1,6 +1,6 @@
 // La fiche d'une quête : ses étapes l'une sous l'autre à gauche, et à droite l'endroit exact de celle que tu regardes, pièce comprise.
 import { e, ic, li, img } from "../outils.js"; import * as C from "../cerveau.js";
-import { S, $, carte, quete, tete, vendeur, obj, objet, versCarte, focus, aller, rendre } from "./demo.js";
+import { S, $, carte, quete, tete, vendeur, obj, objet, versCarte, focus, aller, rendre } from "./demo.js"; import { parle } from "./langue.js";
 import { vignette, pointDans, fichier, dimensions, ou } from "./carte.js"; import { conseil, geste } from "./briefing.js"; import { gagne, gain, actions as Pages } from "./pages.js"; import { besoin } from "./avoir.js"; import { avances, trier } from "./tri.js";
 import { CHOIX, HORS, connue, court, image, interet, ouChercher, pourquoi, progres, raison } from "./quetes.js"; import { cocher, prise, sacDe } from "./liste.js"; import { aide, nomImage, photosIci } from "./panorama.js"; import { reperes } from "./reperes.js"; import * as Volet from "./volet.js"; import * as Guide from "./guide.js"; import { parcours } from "./guide.js"; import { interieur } from "./interieur.js";
 
@@ -47,7 +47,7 @@ function etape(q, o, i, vue) {
 // ---------- À droite : l'endroit ----------
 export function pile(c, l) { // à quel étage monter, d'un coup d'œil
   const t = C.etages(c, l), nom = C.etageDe(c, l) || "Rez-de-chaussée"; if (!t.length) return "";
-  return `<ol class="pile" aria-label="Étage">${t.map(x => `<li class="${x.nom === nom ? "la" : ""}">${e(x.nom)}${x.nom === nom && ANGLAIS[nom] ? `<small>${ANGLAIS[nom]} en anglais</small>` : ""}</li>`).join("")}</ol>`;
+  return `<ol class="pile" aria-label="Étage">${t.map(x => `<li class="${x.nom === nom ? "la" : ""}">${e(x.nom)}${x.nom === nom && ANGLAIS[nom] && parle() === "fr" ? `<small>${ANGLAIS[nom]} en anglais</small>` : ""}</li>`).join("")}</ol>`;
 }
 export function mini(c, l, autres = []) { // où c'est sur la carte entière ; un clic l'ouvre en grand
   const d = dimensions(c.id), [x, y] = ou(c.id, l), k = Math.min(34 / d.l, 24 / d.h);

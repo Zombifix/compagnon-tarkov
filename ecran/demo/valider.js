@@ -1,6 +1,6 @@
 // Mettre tes quêtes à jour sans les cocher : une capture de la page « Tasks » d'un vendeur suffit. À la main : un geste, et un autre pour revenir.
 import { e, pl, ic } from "../outils.js"; import * as C from "../cerveau.js"; import { comparer, estRouge, estTasks, lireNiveaux } from "../releve.js"; import { etiquette, sorte } from "./captures.js";
-import { S, obj, objet, tete, vendeur, quete, maj, rendre, ouvrir, fermer, dire } from "./demo.js"; import { absentes, analyser, coffre, estCaisse, morceau, nomAbsente, poser, relecture } from "./coffre.js"; import { tenue, PIECES } from "./pages.js"; import { nouveautes } from "./pourquoi.js"; import { lues } from "./arrivee.js"; import { arret, ligne, rangee } from "./ligne.js";
+import { S, obj, objet, tete, vendeur, quete, maj, rendre, ouvrir, fermer, dire } from "./demo.js"; import { absentes, analyser, coffre, estCaisse, morceau, nomAbsente, poser, relecture } from "./coffre.js"; import { tenue, PIECES } from "./pages.js"; import { nouveautes } from "./pourquoi.js"; import { essai, lues } from "./arrivee.js"; import { combo } from "./touche.js"; import { arret, ligne, rangee } from "./ligne.js";
 const DONNEURS = ["Prapor", "Therapist", "Skier", "Peacekeeper", "Mechanic", "Ragman", "Jaeger"], idDe = n => Object.keys(S.jeu.vendeurs).find(id => S.jeu.vendeurs[id].nom === n), nv = id => C.niveauVendeur(S.jeu, S.etat, id);
 export const donneurs = () => DONNEURS.map(idDe).filter(Boolean);
 const remettre = avant => { S.etat = avant; S.route = null; maj(); fermer(); rendre(); };
@@ -95,7 +95,7 @@ function montrer() {
 async function mettreAJour() {
   try { for (const x of await navigator.clipboard.read()) { const t = x.types.find(t => t.startsWith("image/")); if (t) return void recevoir([await x.getType(t)]); } } catch { /* le navigateur refuse : le mode d'emploi suffit */ }
   const etape = (n, t) => arret("", n, "", "", { plus: `<p>${t}</p>` });
-  ouvrir(`<header><h2>Mets ton coffre ou tes quêtes à jour</h2><button class="l-fermer" data-a="fermer" aria-label="Fermer">${ic("croix")}</button></header><div class="lit-capture">${ligne([etape(1, "En jeu, ouvre ton coffre ou <b>Tasks</b>"), etape(2, "Appuie sur <kbd>Impr. écran</kbd>"), etape(3, "Ici, <kbd>Ctrl</kbd> <kbd>V</kbd> et je trie. Autant de photos que tu veux")], "mode-capture")}<p class="l-doux">Pour tes quêtes, laisse « Show completed » décoché.</p>${window.captures ? `<button class="l-bascule bascule" data-a="captures-seules" role="switch" aria-checked="${seules()}"><i class="l-inter"></i><span><b>Lire mes captures toutes seules</b><small>Rien à coller. L'app regarde seulement les images que tu copies, et ne les garde pas.</small></span></button>` : ""}</div><footer><button class="l-btn" data-a="fermer">D'accord</button><button class="l-lien" data-a="choisir-image">Choisir une image</button></footer>`);
+  ouvrir(`<header><h2>Mets ton coffre ou tes quêtes à jour</h2><button class="l-fermer" data-a="fermer" aria-label="Fermer">${ic("croix")}</button></header><div class="lit-capture">${ligne([etape(1, "En jeu, ouvre ton coffre ou <b>Tasks</b>"), etape(2, "Appuie sur " + combo()), etape(3, "Ici, <kbd>Ctrl</kbd> <kbd>V</kbd> et je trie. Autant de photos que tu veux")], "mode-capture")}<p class="l-doux">Pour tes quêtes, laisse « Show completed » décoché.</p>${window.captures ? `<button class="l-bascule bascule" data-a="captures-seules" role="switch" aria-checked="${seules()}"><i class="l-inter"></i><span><b>Lire mes captures toutes seules</b><small>Rien à coller. L'app regarde seulement les images que tu copies, et ne les garde pas.</small></span></button>` : ""}</div><footer><button class="l-btn" data-a="fermer">D'accord</button><button class="l-lien" data-a="choisir-image">Choisir une image</button></footer>`);
 }
 export const actions = {
   "finir-vite": finirVite, finie: finirVite, monter,
@@ -103,6 +103,6 @@ export const actions = {
   "mettre-a-jour": mettreAJour,
   "captures-seules": (v, b) => { S.etat.capturesSeules = !seules(); b.setAttribute("aria-checked", S.etat.capturesSeules); maj(); suivre(); },
 };
-const seules = () => S.etat.capturesSeules !== false;
-export const suivre = () => window.captures?.suivre(seules()).catch(() => dire(`<p><b>Je ne vois pas tes captures</b><span>Touche « Mettre à jour » en attendant</span></p>`));
-window.captures?.ecouter((x, plein) => recevoir([new Blob([x], { type: "image/png" })], { plein, discret: !plein }));
+export const seules = () => S.etat.capturesSeules !== false;
+export const suivre = () => window.captures?.suivre(seules(), S.etat.touche).catch(() => dire(`<p><b>Je ne vois pas tes captures</b><span>Touche « Mettre à jour » en attendant</span></p>`));
+window.captures?.ecouter((x, plein) => { const b = new Blob([x], { type: "image/png" }); if (!essai(b)) recevoir([b], { plein, discret: !plein }); });

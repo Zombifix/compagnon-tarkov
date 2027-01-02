@@ -1,5 +1,5 @@
 // Ton coffre, vu sur ta capture : c'est toi qui la prends et qui la colles. Le cercle, le butin et la planque s'en servent.
-import { e, pl } from "../outils.js"; import { S, obj, objet, besoins, maj, rendre, dire } from "./demo.js"; import { recevoir } from "./valider.js"; import { compte } from "./tri.js"; import { aTroquer } from "./pages.js"; import { ajouter, auCoffre, bouts, debut, decaler, duJeu, manque, nommee, placer, raccorder, rangsLus, soigner, suivre, pareils, titrer, voile, FRAIS, LARGE } from "./captures.js"; import { manquantes } from "./caisses.js";
+import { e, pl } from "../outils.js"; import { S, obj, objet, besoins, maj, rendre, dire } from "./demo.js"; import { recevoir } from "./valider.js"; import { dite } from "./touche.js"; import { compte } from "./tri.js"; import { aTroquer } from "./pages.js"; import { ajouter, auCoffre, bouts, debut, decaler, duJeu, manque, nommee, placer, raccorder, rangsLus, soigner, suivre, pareils, titrer, voile, FRAIS, LARGE } from "./captures.js"; import { manquantes } from "./caisses.js";
 let vues = new Map();
 export const coffre = () => S.etat.coffre ||= { l: {}, doute: [], ex: false, t: 0 }, combien = id => coffre().l[id] || 0;
 // Un exemplaire acheté ne vaut rien pour une quête qui le veut trouvé en raid.
@@ -69,7 +69,7 @@ export function poser(data, mots, plein) {
 // Le bandeau commun : coller, déposer ou choisir une image.
 export function bandeau(cercle) {
   const c = coffre(), n = Object.values(c.l).reduce((s, x) => s + x, 0), L = S.lecture || {};
-  return `<div class="depot ${c.ex || !n ? "vide" : ""}"><div class="depot-dit">${L.cours ? `<b>Je lis ta capture</b><span>Quelques secondes</span>` : c.ex || !n ? `<b>${c.ex && !cercle ? "Ceci est un coffre d'exemple" : "Montre-moi ton coffre"}</b><span>En jeu, ouvre ton coffre et appuie sur Impr. écran. Puis touche « Mettre à jour ».</span>` : `<b>${pl(n, "objet", "objets")}</b><span>Une autre caisse ? Prends-la en photo.</span>`}</div>
+  return `<div class="depot ${c.ex || !n ? "vide" : ""}"><div class="depot-dit">${L.cours ? `<b>Je lis ta capture</b><span>Quelques secondes</span>` : c.ex || !n ? `<b>${c.ex && !cercle ? "Ceci est un coffre d'exemple" : "Montre-moi ton coffre"}</b><span>En jeu, ouvre ton coffre et appuie sur ${dite()}. Puis touche « Mettre à jour ».</span>` : `<b>${pl(n, "objet", "objets")}</b><span>Une autre caisse ? Prends-la en photo.</span>`}</div>
   <div class="l-actes"><button class="${!cercle && (c.ex || !n) ? "l-btn" : "l-btn l-second"}" data-a="mettre-a-jour" ${L.cours ? "disabled" : ""}>Mettre à jour</button><button class="l-lien" data-a="choisir-image">Choisir une image</button>${!c.ex && n ? `<button class="l-lien" data-a="coffre-vide">Tout effacer</button>` : ""}</div></div>`;
 }
 export function doutes() { // ce dont je ne suis pas sûr : tu touches le bon

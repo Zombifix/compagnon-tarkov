@@ -108,7 +108,7 @@ const cleNom = s => (s || "").toLowerCase().replace(/\(.*?\)/g, "").replace(/[^a
 
 export function mettreEnForme(S, trad) {
   const t = S.taches.donnees.data, m = S.cartes.donnees.data, it = S.objets.donnees.data;
-  const tf = S.taches_fr.donnees.data, mf = S.cartes_fr.donnees.data, me = S.cartes_en.donnees.data, of = S.objets_en.donnees.data, vf = S.vendeurs_en.donnees.data, saison = trad.saison || { sorties: {}, quetes: [] }; // les noms sont ceux du jeu en anglais, les consignes sont en français
+  const tf = S.taches_fr.donnees.data, te = S.taches_en?.donnees.data || {}, mf = S.cartes_fr.donnees.data, me = S.cartes_en.donnees.data, of = S.objets_en.donnees.data, vf = S.vendeurs_en.donnees.data, saison = trad.saison || { sorties: {}, quetes: [] }; // les noms sont ceux du jeu en anglais, les consignes sont en français
   const W = S.wiki.donnees, plans = S.plans.donnees;
   const brutes = Object.values(m.maps), parNom = Object.fromEntries(brutes.map(c => [c.normalizedName, c]));
   const idVers = Object.fromEntries(brutes.map(c => [c.id, JUMELLES[c.normalizedName] || c.normalizedName]));
@@ -123,7 +123,7 @@ export function mettreEnForme(S, trad) {
     for (const [i, b] of [c, ...jumelles].flatMap((k, i) => k.bosses.map(b => [i, b]))) {
       if (vus.has(b.mob) || !b.spawnLocations.length || !b.spawnChance) continue; vus.add(b.mob);
       const mob = m.mobs[b.mob];
-      boss.push({ id: b.mob, nom: trad.noms[b.mob] || mf[b.mob] || mob?.name || b.mob, unite: /^untar/.test(b.mob), portrait: mob?.imagePortraitLink || null, chance: b.spawnChance, escorte: b.escorts.reduce((n, e) => n + (e.amount[0]?.count || 0), 0),
+      boss.push({ id: b.mob, en: me[b.mob], nom: trad.noms[b.mob] || mf[b.mob] || mob?.name || b.mob, unite: /^untar/.test(b.mob), portrait: mob?.imagePortraitLink || null, chance: b.spawnChance, escorte: b.escorts.reduce((n, e) => n + (e.amount[0]?.count || 0), 0),
         variante: i ? mf[jumelles[i - 1].name] : null,
         zones: b.spawnLocations.filter(z => z.positions?.length).map(z => ({ chance: z.chance, ...pt(centre(z.positions)), n: z.positions.length })) });
     }
@@ -173,7 +173,7 @@ export function mettreEnForme(S, trad) {
       const cles = (w.cles && o.requiredKeys?.length ? [w.cles] : o.requiredKeys || []).map(g => (Array.isArray(g) ? g : [g]).map(k => k.id || k)); cles.flat().forEach(k => utiles.add(k));
       const nomObjet = o.questItem && t.questItems?.[o.questItem];
       const texte = tf[o.description] || o.description, [fais, ou] = trad.consignes[o.id] || [abreger(texte, o, objets.length === 1 && it.items[objets[0]] ? of[it.items[objets[0]].name] : ""), ""];
-      return { id: o.id, texte, fais, ou, type: o.type, opt: !!o.optional, n: o.count || 1, cartes: versCartes(o.maps), lieux, cles, objets, nbObjets: o.items?.length || 0, ...(o.items?.length > 12 && { accepte: o.items }),
+      return { id: o.id, texte, en: te[o.description], fais, ou, type: o.type, opt: !!o.optional, n: o.count || 1, cartes: versCartes(o.maps), lieux, cles, objets, nbObjets: o.items?.length || 0, ...(o.items?.length > 12 && { accepte: o.items }),
         ...(o.usingWeapon?.length && { arme: avecMontees(o.usingWeapon.map(x => x.id || x)) }), ...(o.usingWeaponMods?.length && { embouts: o.usingWeaponMods.map(g => [g].flat().map(x => x.id || x)) }), ...(o.wearing?.length && { tenue: tenue(o.wearing) }), ...(o.timeFromHour !== o.timeUntilHour && { heures: [o.timeFromHour, o.timeUntilHour] }),
         fir: !!o.foundInRaid, balise: o.markerItem || null, sortie: o.exitName || null, porte: o.questItem || null, cibles: o.targetNames || [], icone: nomObjet?.iconLink || null };
     });
@@ -219,6 +219,7 @@ export async function charger(cache, dossierTrad) {
     td("objets", "items", 1 * H), td("objets_fr", "items_fr", 24 * H), td("objets_en", "items_en", 24 * H), td("vendeurs", "traders", 24 * H), td("vendeurs_en", "traders_en", 24 * H),
     source(cache, "plans", 24 * H, () => telecharger(DEPOT + "src/data/maps.json"), Array.isArray)]);
   const S = Object.fromEntries(noms.map((n, i) => [n, r[i]]));
+  S.taches_en = await td("taches_en", "tasks_en", 24 * H).catch(e => ({ donnees: { data: {} }, panne: e.message })); // sans elles, l'app en anglais garde ses propres consignes
   const titres = [...new Set(Object.values(S.taches.donnees.data.tasks).map(q => titreWiki(q.wikiLink)).filter(Boolean))];
   const cles = [...new Set(Object.values(S.objets.donnees.data.items).filter(o => o.types.includes("keys")).map(o => titreWiki(o.wikiLink)).filter(Boolean))];
   S.wiki = await source(cache, "wiki", 24 * H, () => wiki(titres, cles), d => Object.keys(d.quetes).length > 300 && !!d.cles);
