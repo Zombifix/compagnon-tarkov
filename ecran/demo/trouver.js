@@ -177,7 +177,7 @@ function trouver(p, neuf) {
 }
 document.addEventListener("input", ev => { if (ev.target.id !== "tr-texte") return; V.texte = ev.target.value; $(".tr-liste>div").innerHTML = trouvailles(); $("#page").classList.toggle("sans-objet", !$(".tr-liste li")); });
 document.addEventListener("keydown", ev => { if (ev.target.id === "tr-texte" && ev.key === "Enter") $(".tr-liste button")?.click(); });
-export const descendre = q => { if (innerWidth <= 1100) $(q)?.scrollIntoView({ block: "start" }); }; // en étroit tout est empilé : la réponse vient sous le doigt
+export const descendre = q => { if (innerWidth <= 1139) $(q)?.scrollIntoView({ block: "start" }); }; // en étroit tout est empilé : la réponse vient sous le doigt
 export const vues = { "autre/trouver": trouver };
 export const actions = { "tr-objet": v => { V.id = v; V.carte = V.coin = null; if (S.page === "autre" && S.sous.autre === "trouver") { rendre(); descendre(".tr"); } else { V.texte = ""; aller("autre", { sous: { ...S.sous, autre: "trouver" } }); } }, "tr-carte": v => { V.carte = v; V.coin = null; rendre(); }, "tr-coin": v => { V.coin = V.coin === +v ? null : +v; rendre(); },
   "tr-boss": v => { const [c, q] = v.split("|"); V.coin = V.carte === c && V.coin === q ? null : q; V.carte = c; rendre(); descendre(".tr"); },

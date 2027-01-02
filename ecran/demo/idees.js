@@ -1,15 +1,15 @@
 // Tout ce que tu pourrais faire ce soir, carte par carte : ce que ça rapporte, la chance d'y arriver, et de quoi l'écrire à l'écran.
 import * as C from "../cerveau.js"; import { S, objet, tete, vendeur, carte, pic } from "./demo.js";
-import { connue, interet, prioritaire } from "./quetes.js"; import { quetesDe } from "./liste.js"; import { donneurs } from "./valider.js"; import { etapes as histoire } from "./missions.js"; import { argent, partDe, resume, rond10, routes, vautLeRaid } from "./route.js"; import { vraisBoss } from "./raid.js"; import { chances } from "./guide.js"; import { acquise, chanceQuete } from "./choisir.js";
+import { connue, interet, prioritaire } from "./quetes.js"; import { quetesDe } from "./liste.js"; import { donneurs } from "./valider.js"; import { etapes as histoire } from "./missions.js"; import { argent, partDe, resume, rond10, routes, vautLeRaid } from "./route.js"; import { vraisBoss } from "./raid.js"; import { chances } from "./guide.js"; import { acquise, chanceQuete } from "./choisir.js"; import { trouves } from "./coffre.js";
 const CALME = { vert: 1, ambre: .85, rouge: .65 }, SURVIE = { vert: .7, ambre: .55, rouge: .4 }, PRIX = 1.6e-5, VISITE = 8000; // PRIX : cent mille roubles valent une petite quête
 const SEULES = /Punisher|Tarkov Shooter/; // depuis la version 1.1.0, le jeu ne compte pas ces quêtes en groupe
 export const boss = c => vraisBoss(c).filter(b => b.chance >= .15).sort((a, b) => b.chance - a.chance), danger = c => { const s = boss(c).reduce((s, b) => s + b.chance, 0); return s >= .55 ? "rouge" : s ? "ambre" : "vert"; };
 // Ce qu'il faut payer avant de partir, et ce qu'il manquera pour rendre la quête sans pouvoir le trouver dans ce raid.
 const cout = x => x.sac.reduce((s, y) => s + (y.etat === "achat" ? y.p || 0 : 0), 0);
-const manquera = x => x.q.objectifs.some(o => o.type === "giveItem" && !o.opt && o.objets.length && !S.etat.objectifs[o.id] && !x.etapes.some(y => /^find/.test(y.o.type) && y.o.objets.includes(o.objets[0])) && o.objets.reduce((s, id) => s + (S.etat.coffre.l[id] || 0), 0) < o.n);
+const manquera = x => x.q.objectifs.some(o => o.type === "giveItem" && !o.opt && o.objets.length && !S.etat.objectifs[o.id] && !x.etapes.some(y => /^find/.test(y.o.type) && y.o.objets.includes(o.objets[0])) && o.objets.reduce((s, id) => s + (o.fir ? trouves(id) : S.etat.coffre.l[id] || 0), 0) < o.n);
 function uneQuete(c, x, ton, G) {
   const seule = SEULES.test(x.q.en || x.q.nom), etapes = x.etapes.map(({ o }) => { const cible = C.cibleDe(o), b = cible === "boss" && c.boss.filter(b => o.cibles.includes(b.id) && b.zones.length).sort((a, b) => b.chance - a.chance)[0]; return { cible, b, o: { ...o, solo: seule, la: cible === "boss" ? b?.chance || 0 : 1 } }; });
-  return { q: x.q, x, seule, etapes, boss: etapes.find(y => y.b)?.b, finit: !manquera(x), p: chanceQuete(etapes, ton, G), v: (1 + Math.min(7, prioritaire(x.q))) * (manquera(x) ? .5 : 1) - PRIX * cout(x), cout: cout(x) };
+  return { q: x.q, x, seule, etapes, boss: etapes.find(y => y.b)?.b, finit: !manquera(x) && C.restants(x.q, S.etat).every(o => o.opt || x.etapes.some(t => t.o.id === o.id)), /* tout ce qu'il reste à faire en raid est sur cette carte */ p: chanceQuete(etapes, ton, G), v: (1 + Math.min(7, prioritaire(x.q))) * (manquera(x) ? .5 : 1) - PRIX * cout(x), cout: cout(x) };
 }
 export function idees() {
   const G = !!S.etat.groupe, out = [], H = histoire(), usd = S.etat.argent?.usd || 0, vers = donneurs().map(id => ({ id, k: C.chemin(S.jeu, S.etat, S.an, id) })).filter(x => x.k?.ok && x.k.n), M = argent().la;

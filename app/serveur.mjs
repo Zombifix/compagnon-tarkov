@@ -59,7 +59,7 @@ export function creerServeur({ local = path.join(RACINE, "local"), noter = conso
       if (u.pathname === "/api/etat" && req.method === "PUT") {
         if (req.headers["content-type"] !== "application/json") return fin(rep, 415, "refusé");
         let s = ""; for await (const c of req) { s += c; if (s.length > 5e6) return fin(rep, 413, "trop gros"); }
-        const e = JSON.parse(s); if (e?.v !== 1 || !Array.isArray(e.raids) || typeof e.faites !== "object") return fin(rep, 400, "état illisible");
+        const e = JSON.parse(s); if (e?.v !== 1 || !Array.isArray(e.raids) || !e.faites || typeof e.faites !== "object" || Array.isArray(e.faites)) return fin(rep, 400, "état illisible");
         const jour = path.join(copies, new Date().toISOString().slice(0, 10) + ".json");
         if (fs.existsSync(fEtat) && !fs.existsSync(jour)) { fs.mkdirSync(copies, { recursive: true }); fs.copyFileSync(fEtat, jour); } // une copie de secours par jour
         ecrire(fEtat, e); return fin(rep, 204, "");

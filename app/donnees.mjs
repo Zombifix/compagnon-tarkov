@@ -181,6 +181,7 @@ export function mettreEnForme(S, trad) {
     return { id: q.id, nom: titre || tf[q.name] || q.name, en: titre, rep: rep(q), vendeur: q.trader, niveau: Math.max(q.minPlayerLevel || 0, w.niveau), camp: q.factionName, xp: q.experience || 0,
       avant: (q.taskRequirements || []).map(r => ({ id: r.task, etats: r.status })), ll: w.ll, llq: compteur ? Math.max(compteur.value, w.llq) : w.llq,
       vendeurs: (q.traderRequirements || []).map(r => ({ id: r.trader, type: r.requirementType, sens: r.compareMethod, valeur: r.value })),
+      echoue: (q.failConditions || []).filter(c => c.type === "taskStatus" && c.status?.includes("complete") && c.task).map(c => c.task?.id || c.task),
       kappa: !!q.kappaRequired, gardien: !!q.lightkeeperRequired, wiki: q.wikiLink, image: q.taskImageLink, objectifs, cles, photos: w.photos.map(photo).filter(Boolean) };
   });
 

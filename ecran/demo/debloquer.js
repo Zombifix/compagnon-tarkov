@@ -15,7 +15,7 @@ function ramasser(id, n) {
   return out;
 }
 const vaines = (m, ids) => m.ferme && quete(m.q)?.objectifs.some(o => (o.objets || []).some(x => ids.includes(x))); // la quête qui l'ouvre le demande déjà : elle n'aide pas
-const acheter = (id, n, ids = [id]) => moyens(id).filter(m => m.t === "achat" && !vaines(m, ids)).map(m => ({ ...m, id, n, prix: m.p * n, part: m.p * n / (argent() || 1), niv: m.n, ferme: fermeture(m) }));
+const acheter = (id, n, ids = [id]) => moyens(id).filter(m => m.t === "achat" && !vaines(m, ids)).map(m => ({ ...m, id, n, prix: m.p * n, part: m.p * n / (argent() || 1e6), /* argent inconnu : on compte comme avec un million */ niv: m.n, ferme: fermeture(m) }));
 function fermeture(m) { const nv = C.niveauVendeur(S.jeu, S.etat, m.v), q = m.ferme ? quete(m.q) : null; return nv < m.n ? { ecart: m.n - nv, nv } : m.ferme ? { q, ouverte: !!q && S.an.statut[q.id] === "ouverte" } : null; }
 // Une pièce d'un échange : ce que tu as, même mis de côté pour autre chose, et le plus court pour trouver le reste.
 const piece = (id, n, outil, niv) => { const a = Math.min(n, combien(id)), m = n - a; return { id, n, a, niv, outil, garde: !outil && a && libre(id) < a ? promisA(id) : "", voie: m ? classer([...acheter(id, m), ...ramasser(id, m)].filter(v => !v.ferme))[0] : null }; };
@@ -38,7 +38,7 @@ const peril = v => { const n = Math.max(v.danger, ...carte(v.c).boss.filter(b =>
 function raison(v) { // une ou deux phrases : ce qui manque, ou ce qui bloque
   const pron = la(v); if (v.ferme) return v.ferme.ecart ? `Il est au niveau ${v.ferme.nv}. Là, tu pourras l'${v.t === "troc" ? "échanger" : `acheter, ${nb(v.prix)}`}.` : v.ferme.ouverte ? `${vendeur(v.v)} ${pron} propose après cette quête, que tu peux déjà faire.` : "Il faut finir une quête qui n'est pas encore ouverte pour toi."; const m = v.pieces && du(v);
   if (m) { const g = v.pieces.filter(p => p.garde); return (m.length ? `Il te manque ${liste(m.map(p => `${p.n - p.a} ${objet(p.id).c}`))}.` : `Tu as déjà tout${v.t === "craft" ? `, c'est prêt en ${temps(v.x.c.t)}` : ""}.`) + (g.length ? ` Attention, tu gardais tes ${liste(g.map(p => objet(p.id).c))} pour ${g[0].garde}.` : ""); }
-  if (v.t === "achat") return v.part > 1 ? `${nb(v.prix)}, plus que tout ton argent.` : `${nb(v.prix)}, ${v.part < .01 ? "presque rien" : `${Math.round(v.part * 100)} % de ton argent`}.`;
+  if (v.t === "achat") return !argent() ? `${nb(v.prix)}.` : v.part > 1 ? `${nb(v.prix)}, plus que tout ton argent.` : `${nb(v.prix)}, ${v.part < .01 ? "presque rien" : `${Math.round(v.part * 100)} % de ton argent`}.`;
   if (v.t === "lieu") { const n = v.l[0].n; return `${pl(v.l.length, "endroit précis", "endroits précis")}${n > 1 ? `, parmi ${n} objets possibles` : ", chance exacte inconnue"}.${v.porte ? ` Il faut d'abord la clé ${objet(v.porte).c}.` : ""}${v.boss ? ` ${peril(v)}` : ""}`; }
   if (v.t === "raid") return v.mesure ? `${chance(v.s)} de chances par raid en ouvrant tout${v.n > 1 ? `, et il t'en faut ${v.n}` : ""}.${v.note === "dur" ? "" : ` Compte ${raids(v)}.`}` : "Des endroits connus, chance exacte inconnue.";
   if (v.t === "boss") return `À ${lieu(v.c)}, ${chances(v.chance)}. Chance de ${pron} trouver sur ${gens(v.nom) ? "eux" : "lui"} : inconnue.`;

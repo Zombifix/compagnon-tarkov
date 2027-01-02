@@ -5,7 +5,7 @@ import { S, nb, pic, obj, objet, tete, vendeur, carte, quete, maj, rendre, besoi
 import { aTroquer, dispo, ferme, reste, roubles, tenue } from "./pages.js"; import { enTrop } from "./conseil.js"; import { mil } from "./ramasser.js";
 import { contre, moyens } from "./avoir.js";
 import { calcul, ratio, temps } from "./fabriquer.js";
-import { arret, lieu, ligne } from "./ligne.js"; import { coffre, combien, frais, morceau, relecture, retirer, vueDoute } from "./coffre.js"; import { couper } from "./captures.js"; import { JUNK, estCoffre, libreJunk, placesGagnees, verdict } from "./caisses.js"; import { offrande } from "./cercle.js";
+import { arret, lieu, ligne } from "./ligne.js"; import { absentes, coffre, combien, nomAbsente, frais, morceau, relecture, retirer, vueDoute } from "./coffre.js"; import { couper } from "./captures.js"; import { JUNK, estCoffre, libreJunk, placesGagnees, verdict } from "./caisses.js"; import { offrande } from "./cercle.js";
 
 // Ce qui est vraiment libre dans ton coffre : ni promis à une quête, ni à la planque, ni gardé pour plus tard. Sans capture lue, on s'en tient au compte.
 let dispos = null; export const lu = () => !coffre().ex && !!coffre().cases?.length, PROMIS = new Set(["quete", "planque", "tard", "doute", "cercle"]);
@@ -52,6 +52,9 @@ const fabrications = id => S.C.crafts.filter(c => !c.x && c.o.some(([x, , outil]
 // Dans l'ordre : quête en cours, planque prête, plus tard, bon troc, fabrication qui rapporte, équipement, vente.
 const titre = b => b.q ? b.q.nom : `${b.s.n} niveau ${b.niv}`;
 const rachetable = id => objet(id).achats.some(a => !ferme(a) && a.n <= C.niveauVendeur(S.jeu, S.etat, a.v) + 1);
+// Ce qu'on dit d'un rachat : « tu peux » seulement si le vendeur le vend à ton niveau d'aujourd'hui.
+export const ditRachat = (ecart, qui, n) => ecart <= 0 ? "Tu peux le racheter" : `${qui} le vendra au niveau ${n}`;
+const rachat = id => { const a = objet(id).achats.filter(a => !ferme(a)).sort((a, b) => a.n - C.niveauVendeur(S.jeu, S.etat, a.v) - (b.n - C.niveauVendeur(S.jeu, S.etat, b.v)))[0]; return a ? ditRachat(a.n - C.niveauVendeur(S.jeu, S.etat, a.v), vendeur(a.v), a.n) : ""; };
 // Un besoin compte s'il est proche, ou si l'objet ne se rachète pas. Un vendeur ne donne jamais un « trouvé en raid ».
 export const compte = (id, b) => b.quand < 2 || b.fir || !rachetable(id);
 // Ce qui n'est pas de la marchandise : combien tu en gardes pour jouer. Soins et nourriture manquent en boutique cette saison.
@@ -81,7 +84,7 @@ function reserver(id, libres, l) {
 const armurier = id => S.X.mecano.filter(m => m.pieces.some(p => p.id === id)).map(m => ({ q: quete(m.q), n: 1, fir: 0, o: m.q + id })).filter(b => b.q && S.an.statut[b.q.id] !== "faite" && (b.q.camp === "Any" || b.q.camp === S.etat.camp)).map(b => ({ ...b, quand: S.an.statut[b.q.id] === "ouverte" ? 0 : b.q.niveau <= S.etat.niveau + 10 ? 1 : 2 }));
 // Les améliorations de planque possibles maintenant, de la plus proche à la plus loin. Un objet promis à l'une ne compte plus pour la suivante.
 export function chantiers(libres) {
-  const argent = { ...S.etat.argent }, a = (id, fir) => ARGENT[id] ? argent[ARGENT[id]] || 0 : (libres.get(id) || []).filter(c => !fir || c.fir !== false).length;
+  const argent = { ...S.etat.argent }, connu = Object.values(argent).some(n => n > 0), a = (id, fir) => ARGENT[id] ? connu ? argent[ARGENT[id]] || 0 : Infinity /* argent jamais saisi : il ne bloque pas */ : (libres.get(id) || []).filter(c => !fir || c.fir !== false).length;
   let reste = S.D.planque.map(s => ({ s, l: s.niveaux[S.etat.planque[s.id] || 0] })).filter(({ l }) => l?.s.every(([x, n]) => (S.etat.planque[x] || 0) >= n)); const out = [];
   while (reste.length) {
     for (const x of reste) { x.o = x.l.o.map(([id, n, fir]) => ({ id, n, fir, a: Math.min(n, a(id, fir)) })); x.manque = x.o.reduce((t, o) => t + (ARGENT[o.id] ? +(o.a < o.n) : o.n - o.a), 0); }
@@ -166,7 +169,7 @@ function sortir(id, gardes) {
 function surplus(l) {
   const mienne = tenue(), porte = new Set([mienne.arme, mienne.gilet, mienne.casque, mienne.audio, mienne.sac, mienne.porte].filter(Boolean).map(x => x.id)), joue = l.filter(c => c.k === "joue" && !c.fixe), rang = id => S.E.rangs[id];
   const note = (c, n) => (porte.delete(c.id) ? 1e9 : 0) + n * 1e6 + objet(c.id).p, // un seul exemplaire est sur toi
-    fiche = (c, sorte, n, plus) => ({ c, sorte, note: note(c, n), rachat: rachetable(c.id), cases: c.w * c.h, dit: rachetable(c.id) ? "Tu peux le racheter" : "Tu en gardes 3 meilleurs, vérifie leur usure", ...plus });
+    fiche = (c, sorte, n, plus) => ({ c, sorte, note: note(c, n), rachat: rachetable(c.id), cases: c.w * c.h, dit: rachetable(c.id) ? rachat(c.id) : "Tu en gardes 3 meilleurs, vérifie leur usure", ...plus });
   const armeDe = id => S.D.armes.find(a => a.id === id || a.base === id), equip = joue.flatMap(c => { const a = armeDe(c.id), p = S.M.porter[c.id]; return a ? [fiche(c, "arme", Math.max(0, ...S.D.balles.filter(b => b.cal === a.cal && dispo(b.a)).map(b => b.pen)))] : rang(c.id) && p ? [fiche(c, p[0], 4 - "SABCD".indexOf(rang(c.id)), { dit: `Rang ${rang(c.id)}, tu en gardes déjà 3` })]
     : S.E.plaques[c.id]?.[0] > 3 ? [fiche(c, S.E.plaques[c.id][1] ? "plaque de côté" : "plaque", S.E.plaques[c.id][0], { max: 6, dit: "Tu gardes déjà 6 plaques au moins aussi bonnes" })] : S.E.viseurs.includes(c.id) ? [fiche(c, "viseur " + objet(c.id).c, 0, { dit: "Tu en gardes 3 pareils" })] : []; });
   const trop = [...enTrop(equip), ...joue.filter(c => S.E.plaques[c.id]?.[0] <= 3).map(c => ({ c, dit: `Classe ${S.E.plaques[c.id][0]}, trop faible pour une plaque` }))], part = new Set(trop.map(x => x.c));
@@ -189,11 +192,13 @@ function volet(k, on, tete, titre, dit, droite, lignes, pied = "") {
   const tout = S.coffreTout === k, caches = lignes.length - COURT;
   return `<details class="garde" data-k="${k}" ${on ? "open" : ""}><summary data-a="garde-ouvert" data-v="${on ? "" : k}">${tete}<span><b>${titre}</b><small>${dit}</small></span><strong class="num">${droite}</strong></summary>${on ? `<ul>${(tout || caches < 2 ? lignes : lignes.slice(0, COURT)).join("")}</ul><footer>${pied}${!tout && caches > 1 ? `<button class="l-lien" data-a="coffre-tout" data-v="${k}">Voir les ${caches} autres</button>` : ""}</footer>` : ""}</details>`;
 }
+// Un ingrédient ne sert qu'une fois et un atelier ne fait qu'une recette à la fois : le plus gros gain se sert d'abord.
+export const partager = (l, stock) => { const pris = new Map(), occupe = new Set(); return [...l].sort((a, b) => b.u * b.fois - a.u * a.fois).map(x => { const fois = x.st && occupe.has(x.st) ? 0 : Math.min(x.fois, ...x.il.map(([id, n]) => Math.floor((stock(id) - (pris.get(id) || 0)) / n))); if (fois > 0) { for (const [id, n] of x.il) pris.set(id, (pris.get(id) || 0) + n * fois); if (x.st) occupe.add(x.st); } return { ...x, fois, gain: x.u * fois }; }).filter(x => x.fois > 0); };
 // Ce que ton coffre peut devenir : ce qui est prêt, puis les caisses qui valent ce que tu donnes.
 export function coups(l) {
   const uns = k => [...Map.groupBy(l.filter(c => c.k === k), c => c.k === "craft" ? c.f.c.id : c.t.pour + c.t.v).values()];
-  const pret = [...uns("craft").filter(g => S.etat.lance[g[0].f.s.id]?.c !== g[0].f.c.id).map(g => { const { f } = g[0], fois = Math.min(...f.lignes.filter(x => !x.outil).map(x => Math.floor(libre(x.id) / x.n))); return { id: f.c.f[0], g, f, fois, gain: f.gain * fois }; }),
-    ...uns("troc").map(g => { const { t } = g[0], fois = Math.min(t.max || 1, ...t.contre.map(([x, n]) => Math.floor(libre(x) / n))); return { id: t.pour, g, t, fois, gain: t.gain * fois }; })].filter(x => x.fois > 0).sort((a, b) => b.gain - a.gain);
+  const pret = partager([...uns("craft").filter(g => S.etat.lance[g[0].f.s.id]?.c !== g[0].f.c.id).map(g => { const { f } = g[0], fois = Math.min(...f.lignes.filter(x => !x.outil).map(x => Math.floor(libre(x.id) / x.n))); return { id: f.c.f[0], g, f, fois, u: f.gain, st: f.s.id, il: f.lignes.filter(x => !x.outil).map(x => [x.id, x.n]) }; }),
+    ...uns("troc").map(g => { const { t } = g[0], fois = Math.min(t.max || 1, ...t.contre.map(([x, n]) => Math.floor(libre(x) / n))); return { id: t.pour, g, t, fois, u: t.gain, il: t.contre.map(([x, n]) => [x, n]) }; })].filter(x => x.fois > 0), libre).sort((a, b) => b.gain - a.gain);
   // Le coffre lui-même a dix colonnes : ce qui dort déjà dans une caisse n'y gagne rien.
   const junk = libreJunk(l), seul = [...Map.groupBy(l, c => c.p || 0).values()].filter(estCoffre).flat().filter(c => !c.doute && c.k !== "vendre" && !objet(c.id).t.includes("common-container"));
   const rentre = n => place(seul.filter(c => S.K.range[c.id]?.includes(n)));
@@ -250,13 +255,15 @@ export function etaler(pages, L, H, ecart = 2.4, titre = 3) {
     if (rangs.reduce((s, r) => s + r.h + titre + 1.2, 0) <= H || z < 1.55) return { z, rangs };
   }
 }
+// Les boîtes vues fermées dans ton coffre, mais jamais ouvertes devant l'app : ce qu'il y a dedans n'est pas compté.
+const aOuvrir = () => { const l = absentes(), n = l.reduce((s, x) => s + x.n, 0); return n ? `<div class="a-ouvrir"><p><b>Il me manque ${pl(n, "caisse")}</b><span>Ouvre-${n > 1 ? "les" : "la"} en jeu et prends une photo</span></p><ul>${l.flatMap(x => nomAbsente(x).map(nom => `<li>${obj(x.id)}<b>${e(nom)}</b></li>`)).join("")}</ul></div>` : ""; };
 function plan(l, dits) {
   const pages = [...Map.groupBy(l, c => c.p || 0)].map(([p, x]) => { const w = Math.max(...x.map(c => c.col + c.w)), part = f => x.filter(c => f.includes(objet(c.id).f)).length / x.length; return couper(x).map(m => ({ p, ...m, w, sorte: !coffre().titres?.[p] && estCoffre(x) ? "Coffre" : part(["cles"]) > .6 ? "Clés" : part(["armes", "pieces"]) > .6 ? "Armes" : "Caisse" })); }).flat();
   // Ton nom d'abord. Sinon un numéro, dans l'ordre où tu les as montrées : il ne bouge pas quand tu relis.
   const n = {}, noms = coffre().noms || {}; for (const p of [...pages].sort((a, b) => a.p - b.p || a.haut - b.haut)) { const k = n[p.sorte] = (n[p.sorte] || 0) + 1; p.cle = p.sorte === "Coffre" ? `c${k}` : String(p.p); const T = coffre().titres || {}, base = q => q.sorte === "Coffre" ? "Coffre" : T[q.p] || q.sorte, f = pages.filter(q => base(q) === base(p)).sort((a, b) => a.p - b.p || a.haut - b.haut), i = f.indexOf(p); p.nom = noms[p.cle] || (f.length < 2 ? base(p) : p.sorte === "Coffre" && f.length < 4 ? `Coffre, ${["haut", ...f.length > 2 ? ["milieu"] : [], "bas"][i]}` : `${base(p)} ${i + 1}`); p.relu = p.l.every(frais); }
-  const r = parseFloat(getComputedStyle(document.documentElement).fontSize), large = innerWidth / r > 100, { z, rangs } = etaler(pages.sort((a, b) => (b.sorte === "Coffre") - (a.sorte === "Coffre") || (a.sorte === "Coffre" ? a.p - b.p || a.haut - b.haut : b.w * b.h - a.w * a.h)), large ? innerWidth / r - Math.min(57, innerWidth / r * .46) - 9 : innerWidth / r - 6, innerHeight / r - 26), vu = l[S.caseCoffre];
+  const manque = aOuvrir(), r = parseFloat(getComputedStyle(document.documentElement).fontSize), large = innerWidth / r > 100, { z, rangs } = etaler(pages.sort((a, b) => (b.sorte === "Coffre") - (a.sorte === "Coffre") || (a.sorte === "Coffre" ? a.p - b.p || a.haut - b.haut : b.w * b.h - a.w * a.h || a.nom.localeCompare(b.nom, "fr", { numeric: true }))), large ? innerWidth / r - Math.min(57, innerWidth / r * .46) - 9 : innerWidth / r - 6, innerHeight / r - 26 - (manque ? 8 : 0)), vu = l[S.caseCoffre];
   const case1 = (c, haut) => { const o = objet(c.id), t = c.w === o.h && c.h === o.l && o.l !== o.h, i = dans(l, c); return `<button tabindex="-1" data-a="case-coffre" data-v="${i}" class="${c === vu ? "la" : dits.get(c) || ""}" style="left:${c.col * z}rem;top:${(c.rang - haut) * z}rem;width:${c.w * z}rem;height:${c.h * z}rem" title="${c.doute ? "À confirmer" : e(o.n)}">${t ? `<span style="width:${c.h * z}rem;height:${c.w * z}rem">${obj(c.id)}</span>` : obj(c.id)}</button>`; };
-  return `<header><h2>Ton coffre</h2>${depuis()}<span class="relu-legende"><i class="pastille ok"></i>Relu<i class="pastille"></i>À relire</span><button class="l-btn l-second" data-a="mettre-a-jour" ${S.lecture?.cours ? "disabled" : ""}>${S.lecture?.cours ? "Je lis ta photo" : "Mettre à jour"}</button><button class="l-lien" data-a="choisir-image">Choisir une image</button><button class="l-lien" data-a="coffre-vide">Tout effacer</button></header>
+  return `<header><h2>Ton coffre</h2>${depuis()}<span class="relu-legende"><i class="pastille ok"></i>Relu<i class="pastille"></i>À relire</span><button class="l-btn l-second" data-a="mettre-a-jour" ${S.lecture?.cours ? "disabled" : ""}>${S.lecture?.cours ? "Je lis ta photo" : "Mettre à jour"}</button><button class="l-lien" data-a="choisir-image">Choisir une image</button><button class="l-lien" data-a="coffre-vide">Tout effacer</button></header>${manque}
     ${rangs.map(r => `<div class="etage-c">${r.pages.map(p => `<figure><figcaption>${S.renomme === p.cle ? `<input data-nom="${p.cle}" value="${e(p.nom)}" maxlength="24" aria-label="Le nom de cette caisse">${p.sorte === "Coffre" ? "" : `<button data-a="retirer-caisse" data-v="${p.p}">Retirer</button>`}` : `<button data-a="nommer" data-v="${p.cle}" title="${p.relu ? "Relu" : "À relire"}. Touche pour changer le nom"><i class="pastille ${p.relu ? "ok" : ""}"></i>${e(p.nom)}</button>`}</figcaption><div class="grille-c" style="width:${p.w * z}rem;height:${p.h * z}rem;--z:${z}rem">${p.l.map(c => case1(c, p.haut)).join("")}</div></figure>`).join("")}</div>`).join("")}`;
 }
 function fiche(c, l) {
@@ -276,10 +283,10 @@ export const vide = quoi => { const L = S.lecture || {}; return `<section class=
 // L'ouverture : quoi vendre, chez qui, combien. Le tri complet et le plan des caisses sont derrière « Voir le détail ».
 function affiche(r, l) {
   const chez = chezQui(r.vends), la = chez.find(([v]) => cleV(v) === ouvert(r)) || chez[0], relu = relecture(), plus = `<button class="l-lien" data-a="coffre-vue" data-v="vends">Voir le détail</button>`, vendu = la && `<button class="${relu ? "l-lien" : "l-btn"}" data-a="coffre-vendu" data-v="${la[0]}|vends">${la[0] ? "C'est vendu" : "C'est fait"}</button>`, relire = `<button class="${la && !relu ? "l-lien" : "l-btn"}" data-a="mettre-a-jour" ${S.lecture?.cours ? "disabled" : ""}>${S.lecture?.cours ? "Je lis ta photo" : "Mettre à jour"}</button>`;
-  if (!la) return lieu({ c: "r-coffre", etal: " ", titre: "Rien à vendre, ton coffre est propre", dit: depuis() ? `<p>${depuis()}</p>` : "", actes: relire + plus, detail: "" });
+  if (!la) return lieu({ c: "r-coffre", etal: " ", titre: "Rien à vendre, ton coffre est propre", dit: (depuis() ? `<p>${depuis()}</p>` : "") + aOuvrir(), actes: relire + plus, detail: "" });
   const [v, g] = la, tas = parPrix(g).sort((a, b) => vieux(a) - vieux(b)), haut = somme(tas[0]) || 1;
   return lieu({ c: "r-coffre", titre: relu ? "Ton coffre a changé, relis-le" : `Vends ${pl(r.vends.length, "objet")}, touche ${arrondi(somme(r.vends))}`, detail: "",
-    dit: relu ? `<p>${relu} relu. Montre ${morceau()} du coffre en jeu et reprends une photo.</p>${v ? `<p class="l-apres">En attendant, chez ${e(vendeur(v))} : ${arrondi(somme(g))}.</p>` : ""}` : `<p>${v ? `${la === chez[0] ? "Commence par" : "Chez"} ${e(vendeur(v))}, ${arrondi(somme(g))}` : `${pl(g.length, "objet")} à jeter`}.</p>`,
+    dit: relu ? `<p>${relu} relu. Montre ${morceau()} du coffre en jeu et reprends une photo.</p>${v ? `<p class="l-apres">En attendant, chez ${e(vendeur(v))} : ${arrondi(somme(g))}.</p>` : ""}` : `<p>${v ? `${la === chez[0] ? "Commence par" : "Chez"} ${e(vendeur(v))}, ${arrondi(somme(g))}` : `${pl(g.length, "objet")} à jeter`}.</p>${aOuvrir()}`,
     actes: relu ? `${relire}${vendu}${plus}` : `${vendu}${plus}${relire}`,
     etal: `<ul class="a-vendre">${tas.map(x => `<li><button data-a="case-coffre" data-v="${dans(l, x[0])}" style="--v:${Math.max(.45, Math.sqrt(somme(x) / haut)).toFixed(2)}">${obj(x[0].id)}<b>${v ? arrondi(somme(x)) : "À jeter"}</b><small>${e(objet(x[0].id).c)}${x.length > 1 ? ` ×${x.length}` : ""}</small></button></li>`).join("")}</ul>`,
     pied: chez.map(([w, x]) => `<button class="vend" data-a="garde-ouvert" data-v="${cleV(w)}" aria-pressed="${w === v}">${w ? tete(w) : ic("condition")}<span><b>${w ? e(vendeur(w)) : "À jeter"}</b><small>${w ? arrondi(somme(x)) : pl(x.length, "objet")}</small></span></button>`).join("") });
@@ -306,7 +313,7 @@ export const actions = {
   "garde-ouvert": (v, b, ev) => { ev?.preventDefault(); S.gardeOuvert = v || null; S.coffreTout = undefined; rendre(); },
   construit: v => { // les objets partent du coffre, l'argent aussi, la station monte
     const avant = structuredClone(S.etat), l = trier(), x = tri.planque.find(x => x.s.id === v); if (!x || x.manque) return;
-    retirer(l.filter(c => c.k === "planque" && c.b?.s?.id === v)); for (const o of x.o) if (ARGENT[o.id]) S.etat.argent[ARGENT[o.id]] -= o.n; S.etat.planque[v] = x.l.n; S.caseCoffre = null; maj(); rendre();
+    retirer(l.filter(c => c.k === "planque" && c.b?.s?.id === v)); for (const o of x.o) if (ARGENT[o.id] && S.etat.argent?.[ARGENT[o.id]] >= o.n) S.etat.argent[ARGENT[o.id]] -= o.n; S.etat.planque[v] = x.l.n; S.caseCoffre = null; maj(); rendre();
     dire(`${x.s.n} passe au niveau ${x.l.n}`, () => { S.etat.coffre = avant.coffre; S.etat.argent = avant.argent; S.etat.planque = avant.planque; maj(); rendre(); });
   },
   "coffre-vendu": k => {

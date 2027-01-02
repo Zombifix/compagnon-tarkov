@@ -1,6 +1,6 @@
 // Mettre tes quêtes à jour sans les cocher : une capture de la page « Tasks » d'un vendeur suffit. À la main : un geste, et un autre pour revenir.
-import { e, pl, ic } from "../outils.js"; import * as C from "../cerveau.js"; import { comparer, estRouge, estTasks, lireNiveaux } from "../releve.js"; import { sorte } from "./captures.js";
-import { S, obj, objet, tete, vendeur, quete, maj, rendre, ouvrir, fermer, dire } from "./demo.js"; import { analyser, coffre, morceau, poser, relecture } from "./coffre.js"; import { tenue, PIECES } from "./pages.js"; import { nouveautes } from "./pourquoi.js"; import { lues } from "./arrivee.js"; import { arret, ligne, rangee } from "./ligne.js";
+import { e, pl, ic } from "../outils.js"; import * as C from "../cerveau.js"; import { comparer, estRouge, estTasks, lireNiveaux } from "../releve.js"; import { etiquette, sorte } from "./captures.js";
+import { S, obj, objet, tete, vendeur, quete, maj, rendre, ouvrir, fermer, dire } from "./demo.js"; import { absentes, analyser, coffre, estCaisse, morceau, nomAbsente, poser, relecture } from "./coffre.js"; import { tenue, PIECES } from "./pages.js"; import { nouveautes } from "./pourquoi.js"; import { lues } from "./arrivee.js"; import { arret, ligne, rangee } from "./ligne.js";
 const DONNEURS = ["Prapor", "Therapist", "Skier", "Peacekeeper", "Mechanic", "Ragman", "Jaeger"], idDe = n => Object.keys(S.jeu.vendeurs).find(id => S.jeu.vendeurs[id].nom === n), nv = id => C.niveauVendeur(S.jeu, S.etat, id);
 export const donneurs = () => DONNEURS.map(idDe).filter(Boolean);
 const remettre = avant => { S.etat = avant; S.route = null; maj(); fermer(); rendre(); };
@@ -29,13 +29,21 @@ async function lignes(f) {
   const r = await fetch("/api/lire", { method: "POST", headers: { "content-type": f.type }, body: f }); if (!r.ok) throw new Error(await r.text()); const l = await r.json(), b = await createImageBitmap(f), c = new OffscreenCanvas(b.width, b.height).getContext("2d", { willReadFrequently: true }); c.drawImage(b, 0, 0);
   const px = c.getImageData(0, 0, b.width, b.height).data; return { l: l.map(x => ({ ...x, rouge: estRouge(x, px, b.width, b.height) })), haut: b.height, niveaux: lireNiveaux(S.jeu, l, px, b.width) };
 }
+// Tes étiquettes sont écrites trop petit pour Windows : on découpe le haut de chaque caisse du coffre, agrandi, et on relit le tout d'un coup.
+async function etiqueter(f, data) {
+  const l = data.erreur ? [] : data.l.filter(x => x.coffre && estCaisse(x.pareils[0])); if (!l.length) return data;
+  const b = await createImageBitmap(f), k = 252 / data.pas, h = Math.round(data.pas * .25 * k), pas = h + 30, t = new OffscreenCanvas(40 + Math.max(...l.map(x => x.w)) * k, 30 + l.length * pas), c = t.getContext("2d"); c.fillStyle = "#141414"; c.fillRect(0, 0, t.width, t.height);
+  l.forEach((x, i) => c.drawImage(b, (x.x + 1) / data.z, (x.y + 1) / data.z, (x.w - 2) / data.z, data.pas * .25 / data.z, 20, 30 + i * pas, (x.w - 2) * k, h));
+  const r = await fetch("/api/lire", { method: "POST", headers: { "content-type": "image/png" }, body: await t.convertToBlob() }); if (!r.ok) throw new Error(await r.text()); const mots = (await r.json()).flatMap(x => x.m);
+  l.forEach((x, i) => { x.tag = etiquette(mots.filter(m => Math.floor((m[2] + m[4] / 2 - 15) / pas) === i).map(([s, X, ...m]) => [s, X - 20, ...m]), objet(x.pareils[0]).c, 252); }); return data;
+}
 // Toutes les photos passent par ici : le bouton, Ctrl + V, une image déposée ou choisie, la touche SCAN. Elles se suivent et se mélangent ; un seul message à la fin.
 // « discret » : une image que tu as copiée sans dire que c'était pour l'app. Si elle n'a rien à voir, on se tait.
 let file = Promise.resolve(), mots = Promise.resolve(), attend = 0, serie = null;
 export function recevoir(l, { plein = false, discret = false } = {}) {
   l = [...l].filter(f => f.type.startsWith("image/")); if (!l.length) return Promise.resolve(dire(`<p><b>Ce n'est pas une image</b><span>Donne-moi une capture de ton coffre ou de tes quêtes</span></p>`));
   attend += l.length; if (!discret) { S.lecture = { cours: true }; if (attend === l.length) rendre(); dire(`<p><b>Je lis ta photo</b><span>${attend > 1 ? `${attend} à lire` : "Quelques secondes"}</span></p>`); }
-  return Promise.all(l.map(f => { const data = analyser(f), page = mots = mots.then(() => lignes(f)).catch(err => { console.warn("Mots :", err); return { l: [], haut: 0, niveaux: {} }; }); // sans les mots, une caisse n'a pas de nom mais se lit quand même
+  return Promise.all(l.map(f => { const data = analyser(f).then(d => etiqueter(f, d).catch(err => { console.warn("Étiquettes :", err); return d; })), page = mots = mots.then(() => lignes(f)).catch(err => { console.warn("Mots :", err); return { l: [], haut: 0, niveaux: {} }; }); // sans les mots, une caisse n'a pas de nom mais se lit quand même
     return file = file.then(async () => traiter(await page, await data, plein, discret)).catch(err => { console.warn("Capture :", err); (serie ||= neuve()).soucis.add("Une photo n'a pas pu être lue. Reprends-la."); }).then(() => { if (!--attend) conclure(); }); }));
 }
 const INCONNUE = "Une photo ne montre ni ton coffre ni tes quêtes. Ouvre l'un des deux en jeu, et reprends-la.", neuve = () => ({ coffre: structuredClone(S.etat.coffre), noms: new Set(), quetes: 0, soucis: new Set() });
@@ -55,8 +63,9 @@ function ecart(avant, apres) {
   return [plus && `${pl(plus, "objet")} en plus`, moins && `${plus ? moins : pl(moins, "objet")} en moins`].filter(Boolean).join(", ") || "rien n'a changé";
 }
 const resteCoffre = () => relecture() ? `Il reste ${morceau()} du coffre à montrer.` : "";
+const ditAbsentes = () => { const l = absentes().flatMap(nomAbsente); return l.length ? `Il me manque ${l.length > 1 ? `${l.slice(0, -1).join(", ")} et ${l.at(-1)}` : l[0]}. Ouvre-${l.length > 1 ? "les" : "la"} en jeu et prends une photo.` : ""; };
 function conclure() {
-  const s = serie; serie = null; S.lecture = null; if (!s) return; const soucis = [...s.soucis].map(x => x.dit || x), noms = [...s.noms], suiteCoffre = s.noms.has("Coffre") ? resteCoffre() : "";
+  const s = serie; serie = null; S.lecture = null; if (!s) return; const soucis = [...s.soucis].map(x => x.dit || x), noms = [...s.noms], suiteCoffre = s.noms.has("Coffre") && resteCoffre() || s.lu && ditAbsentes() || "";
   if (s.quetes) { rendre(); suite.coffre = s.lu ? s.coffre : undefined; suite.dit = [[s.lu && `${titreCoffre(noms)} : ${ecart(s.coffre, coffre())}.`, suiteCoffre].filter(Boolean).join(" "), soucis]; return montrer(); }
   if (!s.lu && !s.missions) { rendre(); return dire(`<p><b>${s.soucis.has(INCONNUE) && soucis.length < 2 ? "Je ne reconnais pas cette photo" : "Photo pas comptée"}</b><span>${soucis.map(e).join("<br>")}</span></p>`, undefined, LONG); }
   rendre(); const lignes = [s.missions && "Fais défiler en jeu et recommence, jusqu'en bas.", s.lu && s.missions && `${titreCoffre(noms)} : ${ecart(s.coffre, coffre())}.`, ...soucis, suiteCoffre].filter(Boolean);

@@ -93,8 +93,9 @@ export class Carte {
     let d = null, bouge = 0; const el = this.el, sol = ev => { const r = el.getBoundingClientRect(); return deplier(this.pli || this.plan(), ev.clientX - r.left, ev.clientY - r.top); }; // ce que tu attrapes reste sous ta souris
     el.addEventListener("wheel", ev => { ev.preventDefault(); this.arreter(); const r = el.getBoundingClientRect(); this.zoomer(Math.exp(-ev.deltaY * .0014), ev.clientX - r.left, ev.clientY - r.top); }, { passive: false });
     el.addEventListener("pointerdown", ev => { if (ev.button) return; const volait = this.vol; this.arreter(); if (volait) this.demeler(); const [x, y] = sol(ev); d = { x: x - this.v.x, y: y - this.v.y, X: ev.clientX, Y: ev.clientY }; bouge = 0; });
-    addEventListener("pointermove", ev => { if (!d) return; bouge = Math.max(bouge, Math.hypot(ev.clientX - d.X, ev.clientY - d.Y)); if (bouge < 5) return; el.classList.add("tenue"); const [x, y] = sol(ev); this.v = this.borner({ ...this.v, x: x - d.x, y: y - d.y }); this.bouger(false); });
-    addEventListener("pointerup", () => { d = null; el.classList.remove("tenue"); }); el.addEventListener("click", ev => { if (bouge >= 5) { ev.stopPropagation(); bouge = 0; } }, true);
+    const fin = new AbortController(), o = { signal: fin.signal }; // une carte retirée de l'écran lâche la fenêtre, sinon chaque carte ouverte écoutait la souris pour toujours
+    addEventListener("pointermove", ev => { if (!el.isConnected) return fin.abort(); if (!d) return; bouge = Math.max(bouge, Math.hypot(ev.clientX - d.X, ev.clientY - d.Y)); if (bouge < 5) return; el.classList.add("tenue"); const [x, y] = sol(ev); this.v = this.borner({ ...this.v, x: x - d.x, y: y - d.y }); this.bouger(false); }, o);
+    addEventListener("pointerup", () => { d = null; el.classList.remove("tenue"); }, o); el.addEventListener("click", ev => { if (bouge >= 5) { ev.stopPropagation(); bouge = 0; } }, true);
   }
   zoomer(f, px, py, doux = false) { const z = this.zone(); this.pli || this.plan(); [px, py] = px == null ? [z.x + z.w / 2, z.y + z.h / 2] : deplier(this.pli, px, py); const k = Math.max(this.mini(), Math.min(2.2, this.v.k * f)), r = k / this.v.k; this.v = this.borner({ k, x: px - (px - this.v.x) * r, y: py - (py - this.v.y) * r }); this.bouger(doux); }
 }

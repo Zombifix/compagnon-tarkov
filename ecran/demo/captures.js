@@ -51,22 +51,43 @@ export function soigner(cases, titres = {}, noms = {}) {
   const ref = [...cases.filter(c => c.coffre), ...faux.flatMap(([, P]) => P)], restes = pages.filter(([p, P]) => !titres[p] && (Math.max(...P.map(c => c.col + c.w)) > LARGE || part(P, ref) >= .6)), partis = new Set([...faux, ...restes].map(([p]) => p));
   let l = cases.filter(c => !partis.has(c.p || 0)); for (const [, P] of faux) l = auCoffre(l, P) || (part(P, ref.filter(c => c.coffre)) < .5 ? [...l, ...P.map(c => ({ ...c, bout: 1 }))] : l); return l;
 }
+// L'étiquette que tu poses sur une caisse (« junk 1 ») : le jeu l'écrit en haut à gauche de son image, et le nom de la caisse reste en haut à droite.
+const net = s => s.toLowerCase().replace(/(^|\s)[l|!i]$/, "$11").replace(/[^\p{L}\d]/gu, "");
+// Le même nom, à une ou deux lettres mal lues près (« Doetaes » pour Dogtags). Un chiffre, lui, doit être le même : junk 1 n'est pas junk 2.
+export function pareils(a, b) {
+  a = net(a); b = net(b); if (a === b) return true; const chiffres = s => s.replace(/\D/g, ""), [x, y] = [a, b].map(s => s.replace(/\d/g, "")), court = Math.min(x.length, y.length); if (chiffres(a) !== chiffres(b) || court < 4) return false;
+  let d = Array.from({ length: y.length + 1 }, (_, j) => j); for (let i = 1; i <= x.length; i++) { const n = [i]; for (let j = 1; j <= y.length; j++) n[j] = Math.min(d[j] + 1, n[j - 1] + 1, d[j - 1] + (x[i - 1] !== y[j - 1])); d = n; } return d[y.length] <= (court > 6 ? 2 : 1);
+}
+// Une étiquette sans le nom de la caisse, que le jeu écrit à côté. « devant » : il peut aussi être écrit avant, dans la fenêtre ouverte (« Junk junk 1 »). Rien d'autre que ce nom : pas d'étiquette.
+export function sansNom(mots, nom, devant) {
+  const k = nom.split(" ").length, dit = l => l.join(" "), long = mots.length > k; if (pareils(dit(mots), nom)) return "";
+  const r = long && pareils(dit(mots.slice(-k)), nom) ? mots.slice(0, -k) : devant && long && pareils(dit(mots.slice(0, k)), nom) && /\p{L}/u.test(dit(mots.slice(k))) ? mots.slice(k) : mots; return dit(r).replace(/(^|\s)[l|!I]$/, "$11").replace(/^[^\p{L}\d]+/u, "").slice(0, 24);
+}
+// « mots » : [texte, x, y, largeur] lus dans la bande du haut, « pas » : la taille d'une case dans cette bande. L'étiquette part du bord gauche.
+export function etiquette(mots, nom, pas) {
+  const l = mots.filter(([t]) => /[\p{L}\d]/u.test(t)).sort((a, b) => a[1] - b[1]); if (!l.length || l[0][1] > pas * .5) return "";
+  const s = [l[0][0]]; for (let i = 1; i < l.length && l[i][1] - l[i - 1][1] - l[i - 1][3] < pas * .5; i++) s.push(l[i][0]); return sansNom(s, nom);
+}
 // Le jeu écrit le nom de chaque caisse en haut de sa fenêtre : à une demi-case du bord gauche, un quart de case au-dessus des objets. Mesuré sur huit caisses. Le nom donne aussi la vraie première case, même vide.
 // « objets » : tout ce qui est lu à l'écran. Un mot posé sur un objet est son étiquette, pas le nom d'une caisse.
-export function titrer(g, mots, pas, objets = [], loin = 20) {
+// « tags » : les étiquettes déjà lues dans ton coffre, « genres » : les noms des caisses du jeu. Le titre est ton étiquette si la fenêtre la montre, où qu'elle soit sur la ligne.
+export function titrer(g, mots, pas, objets = [], loin = 20, tags = [], genres = []) {
+  const connu = (l, i) => tags.find(t => pareils(l.slice(i, i + t.split(" ").length).map(m => m[0]).join(" "), t));
   const c = g[0], X = c.x - c.col * pas, Y = c.y - c.rang * pas, pres = (v, max, t) => { const n = Math.round(v) + 0; return n >= 0 && n <= max && Math.abs(v - n) <= t ? n : -1; }; let mieux = null;
   for (const l of mots) for (let i = 0; i < l.length; i++) {
-    const [t, x, y, , h] = l[i]; if (!/[\p{L}\d]/u.test(t)) continue; const dc = pres((X - x) / pas + .48, Math.min(13, loin), .16), dr = pres((Y - y - h / 2) / pas - .24, loin, .13); if (dc < 0 || dr < 0 || objets.some(o => x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h)) continue;
-    const s = [t]; for (let j = i + 1; j < l.length && l[j][1] - l[j - 1][1] - l[j - 1][3] < pas * .3; j++) s.push(l[j][0]); if (duJeu(s.join(" "))) continue; if (!mieux || dr + dc < mieux.dr + mieux.dc) mieux = { titre: s.join(" "), dc, dr };
+    const [t, x, y, , h] = l[i]; if (!/[\p{L}\d]/u.test(t)) continue; const tag = connu(l, i), dc = pres((X - x) / pas + .48, Math.min(13, loin), tag?.length > 2 ? .5 : .16), dr = pres((Y - y - h / 2) / pas - .24, loin, .13); if (dc < 0 || dr < 0 || objets.some(o => x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h)) continue;
+    const s = [t]; for (let j = i + 1; j < l.length && l[j][1] - l[j - 1][1] - l[j - 1][3] < pas * .3; j++) s.push(l[j][0]); if (!tag && duJeu(s.join(" "))) continue; if (!mieux || dr + dc < mieux.dr + mieux.dc) mieux = { titre: s.join(" "), dc, dr, s, x, y: y + h / 2 };
   }
-  return mieux;
+  if (!mieux) return null; const { titre, dc, dr, s, x, y } = mieux, droite = Math.max(X + 4 * pas, ...g.map(c => c.x + (c.w || pas))), suite = mots.flat().filter(m => m[1] >= x - 1 && m[1] < droite && Math.abs(m[2] + m[4] / 2 - y) < pas * .13 && !objets.some(o => m[1] >= o.x && m[1] < o.x + o.w && m[2] >= o.y && m[2] < o.y + o.h)).sort((a, b) => a[1] - b[1]), lu = suite.map((_, i) => connu(suite, i)).find(Boolean), genre = genres.find(n => pareils(titre, n) || pareils(s.slice(0, n.split(" ").length).join(" "), n) || pareils(s.slice(-n.split(" ").length).join(" "), n)), seul = lu || genre && sansNom(s, genre, true);
+  return { titre: seul || titre, dc, dr, ...seul && { tag: true }, ...genre && { genre } };
 }
 // Une caisse nommée : la page du même nom, tant que ses objets se ressemblent. Mesuré sur deux Junk : la même, un jour après, garde 80 % de ses objets ; l'autre en partage 42 %. Deux caisses du même nom restent deux, et une photo ne montre jamais deux fois la même.
 // « max » : combien de caisses de ce nom on voit dans ton coffre, 0 si on ne sait pas. Au-delà, c'est forcément une des connues, vidée ou remplie autrement.
-export function nommee(avant, l, titre, titres, t, vu = null, max = 0) {
-  const cle = s => s.toLowerCase().replace(/\s+/g, " "), vides = new Set(vu?.vides.map(([c, r]) => `${c}|${r}`)), pages = [...Map.groupBy(avant.filter(c => !c.coffre), c => c.p || 0)].map(([p, P]) => ({ p, P, n: l.length ? part(l, P) : 0, ok: communs(l, P), neuve: P.some(c => c.lu > t - FRAIS), videe: P.filter(c => siennes(c).some(k => vides.has(k))).length >= P.length * .5 })).filter(x => !x.P.some(c => c.lu === t)).sort((a, b) => b.n - a.n);
-  const memes = pages.filter(x => titres[x.p] && cle(titres[x.p]) === cle(titre)), sans = pages.filter(x => !titres[x.p] && x.ok >= 4 && x.n >= .5), connues = new Set(avant.map(c => c.p || 0).filter(p => titres[p] && cle(titres[p]) === cle(titre))).size;
-  const la = memes.find(x => x.n >= .6) || memes.find(x => !x.neuve && (x.n >= .45 || x.videe)) || (max && connues >= max ? memes.find(x => !x.neuve) || memes[0] : null) || sans[0], p = la ? la.p : Math.max(-1, ...avant.map(c => c.p || 0)) + 1; if (vu && la && l.length < 4 && memes.filter(x => !x.neuve && x.n === la.n).length > 1) return null; // vide, et deux caisses portent ce nom : rien ne dit laquelle
+// « genre » : le nom du jeu (Junk) d'une caisse que tu viens d'étiqueter. Sa page d'avant, connue sous ce nom-là, prend l'étiquette. « pleins » : toutes tes caisses de ce genre sont déjà connues, c'est donc l'une d'elles.
+export function nommee(avant, l, titre, titres, t, vu = null, max = 0, genre = "", pleins = false) {
+  const dit = (p, nom) => titres[p] && pareils(titres[p], nom), vides = new Set(vu?.vides.map(([c, r]) => `${c}|${r}`)), pages = [...Map.groupBy(avant.filter(c => !c.coffre), c => c.p || 0)].map(([p, P]) => ({ p, P, n: l.length ? part(l, P) : 0, ok: communs(l, P), neuve: P.some(c => c.lu > t - FRAIS), videe: P.filter(c => siennes(c).some(k => vides.has(k))).length >= P.length * .5 })).filter(x => !x.P.some(c => c.lu === t)).sort((a, b) => b.n - a.n);
+  const memes = pages.filter(x => dit(x.p, titre)), avants = genre ? pages.filter(x => dit(x.p, genre)) : [], sans = pages.filter(x => !titres[x.p] && x.ok >= 4 && x.n >= .5), connues = new Set(avant.map(c => c.p || 0).filter(p => dit(p, titre))).size;
+  const la = memes.find(x => x.n >= .6) || memes.find(x => !x.neuve && (x.n >= .45 || x.videe)) || (max && connues >= max ? memes.find(x => !x.neuve) || memes[0] : null) || avants.find(x => x.n >= .6) || avants.find(x => !x.neuve && (x.n >= .45 || pleins)) || sans[0], p = la ? la.p : Math.max(-1, ...avant.map(c => c.p || 0)) + 1; if (vu && la && l.length < 4 && memes.filter(x => !x.neuve && x.n === la.n).length > 1) return null; // vide, et deux caisses portent ce nom : rien ne dit laquelle
   const page = [...la && vu ? gardes(la.P, l, vu) : [], ...l.map(c => ({ ...c, p }))];
   const doubles = new Set([p, ...sans.filter(x => communs(x.P, page) >= x.P.length * .8).map(x => x.p)]); return { p, cases: [...avant.filter(c => !doubles.has(c.p || 0)), ...page] };
 }

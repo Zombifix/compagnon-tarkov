@@ -53,6 +53,8 @@ export function analyser(jeu, etat) {
     if (nv < Math.max(1, q.ll)) m.push({ t: "vendeur", id: q.vendeur, v: Math.max(1, q.ll) });
     if (q.llq > (compte[q.vendeur + q.ll] || 0)) m.push({ t: "compte", id: q.vendeur, ll: q.ll, v: q.llq - (compte[q.vendeur + q.ll] || 0) });
     for (const r of q.vendeurs) if (r.type === "level" && !compare(niveauVendeur(jeu, etat, r.id), r.sens, r.valeur) && !(r.id === q.vendeur && r.valeur <= q.ll)) m.push({ t: "vendeur", id: r.id, v: r.valeur });
+    for (const r of q.vendeurs) if (r.type === "reputation" && !compare(etat.rep?.[r.id] || 0, r.sens, r.valeur)) m.push({ t: "rep", id: r.id, sens: r.sens, v: r.valeur });
+    const autre = q.echoue?.find(id => etat.faites[id] && etat.faites[id] !== "ratee"); if (autre) m.push({ t: "exclue", id: autre }); // le jeu la fait échouer dès que l'autre est finie
     for (const r of q.avant) {
       const p = jeu.quetes.find(x => x.id === r.id); if (!p) continue; // retirée du jeu : elle ne bloque plus
       const ok = etat.faites[r.id] ? r.etats.some(e => e !== "failed") || etat.faites[r.id] === "ratee" : r.etats.includes("active") && ouverte(p, pile);
@@ -75,7 +77,9 @@ export const palier = (jeu, etat, id) => { const s = jeu.vendeurs[id]?.seuils ||
 export function passer(jeu, etat, id, n) { etat.vendeurs[id] = n; const s = jeu.vendeurs[id]?.seuils?.[n - 1]; if (etat.rep && s) etat.rep[id] = Math.max(etat.rep[id] || 0, s[1] || 0); }
 export function finir(jeu, etat, q, sens = 1) {
   if (sens > 0 === !!etat.faites[q.id]) return; if (sens > 0) etat.faites[q.id] = 1; else delete etat.faites[q.id]; delete etat.absentes?.[q.id]; delete etat.forcees?.[q.id];
-  if (!etat.rep || !q.rep) return; etat.rep[q.vendeur] = +((etat.rep[q.vendeur] || 0) + sens * q.rep).toFixed(2); if (sens > 0) for (let p; (p = palier(jeu, etat, q.vendeur)) && !p.manque && etat.niveau >= p.niveau;) etat.vendeurs[q.vendeur] = p.n;
+  if (!etat.rep || !q.rep) return; etat.rep[q.vendeur] = +((etat.rep[q.vendeur] || 0) + sens * q.rep).toFixed(2); const n0 = niveauVendeur(jeu, etat, q.vendeur), auto = etat.montees?.[q.id];
+  if (sens > 0) { for (let p; (p = palier(jeu, etat, q.vendeur)) && !p.manque && etat.niveau >= p.niveau;) etat.vendeurs[q.vendeur] = p.n; if (etat.vendeurs[q.vendeur] > n0) (etat.montees ||= {})[q.id] = [n0, etat.vendeurs[q.vendeur]]; }
+  else if (auto) { if (n0 === auto[1]) etat.vendeurs[q.vendeur] = auto[0]; delete etat.montees[q.id]; } // décochée : le niveau qu'elle avait donné repart, pas celui que tu as réglé à la main
 }
 // Et si tu rendais ces quêtes ? Une copie de ta progression, la vraie ne bouge pas.
 // Ce qui reste à faire, sans répéter « livre-le » après « trouve-le » : « rapporte » dit qu'il faudra repasser chez le vendeur.
