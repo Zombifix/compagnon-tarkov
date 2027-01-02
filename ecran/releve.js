@@ -52,7 +52,7 @@ export function deduire(jeu, etat, coches, avis = {}) {
 // Le premier état de l'app. Ce qui serait ouvert sans être dans sa liste attend : on ne le dit pas fini, on ne le propose pas non plus.
 export function arriver(jeu, etat, coches, avis = {}) {
   const e = { ...structuredClone(etat), faites: {}, absentes: {}, forcees: {}, rep: { ...etat.rep } }, F = deduire(jeu, e, coches, avis); delete e.arrivee; for (const id of F) e.faites[id] = 1;
-  for (const [v, { seuils }] of Object.entries(jeu.vendeurs)) { const n = C.niveauVendeur(jeu, e, v); if (n && seuils?.length) e.rep[v] = +Math.max(seuils[n - 1]?.[1] || 0, jeu.quetes.reduce((s, q) => s + (q.vendeur === v && F.has(q.id) ? q.rep || 0 : 0), 0)).toFixed(2); }
+  for (const [v, { seuils }] of Object.entries(jeu.vendeurs)) { const n = C.niveauVendeur(jeu, e, v); if (n && seuils?.length) { e.rep[v] = C.reputation(jeu, e, v); C.borner(jeu, e, v); } }
   const T = new Set(coches), avant = C.analyser(jeu, e).statut; for (const id of T) if (avant[id] === "bloquee") e.forcees[id] = 1;
   if (T.size) { const an = C.analyser(jeu, e).statut; for (const q of jeu.quetes) if (an[q.id] === "ouverte" && !T.has(q.id) && !q.arena) e.absentes[q.id] = 1; }
   return e;
@@ -83,12 +83,14 @@ export const estTasks = p => p.l.some(x => /LOYALTY LEVEL|Show (completed|locked
 export function comparer(jeu, etat, pages, pas = {}) {
   const e = structuredClone(etat), r = { finies: [], nouvelles: [], reprises: [], vendeurs: [], niveau: 0, suite: null, vues: 0 }, P = pages.map(p => lirePage(jeu, e, p)), vues = new Map(), avant = { ...etat.vendeurs }; e.absentes ||= {}; e.forcees ||= {};
   for (const p of P) for (const [id, rouge] of p.vues) vues.set(id, rouge && vues.get(id) !== false); r.vues = vues.size; r.pages = P;
+  for (const id of Object.keys(jeu.vendeurs)) C.borner(jeu, e, id); const repAvant = { ...e.rep };
   const n = Math.max(0, ...P.map(p => p.niveau)); if (n > e.niveau && n < 80) { e.niveau = n; r.niveau = n; }
-  for (const p of P) { if (p.vendeur && p.ll) monter(jeu, e, p.vendeur, p.ll); }
+  const sur = {}, prouver = (id, n) => { sur[id] = Math.max(sur[id] || 0, n); monter(jeu, e, id, n); }; // les niveaux que tes photos prouvent
+  for (const p of P) { if (p.vendeur && p.ll) prouver(p.vendeur, p.ll); }
   const lus = Object.assign({}, ...P.map(p => p.niveaux)), Q = new Map(jeu.quetes.map(q => [q.id, q])), avantAn = C.analyser(jeu, etat).statut, clore = q => { if (e.faites[q.id] || vues.has(q.id) || pas[q.id]) return; C.finir(jeu, e, q); r.finies.push(q); }, serie = v => { for (const q of passees(jeu, e, vues, v)) [...C.avantElle(jeu, e, q), q].forEach(clore); };
   for (const [id, rouge] of vues) { // d'abord ce qui est à l'écran : ça prouve que tout ce qui précède est fini
     const q = Q.get(id); if (rouge) { if (avantAn[id] === "ouverte") e.absentes[id] = 1; continue; } if (e.faites[id]) { C.finir(jeu, e, q, -1); r.reprises.push(q); } const bloquee = avantAn[id] === "bloquee"; delete e.absentes[id];
-    C.avantElle(jeu, e, q).forEach(clore); monter(jeu, e, q.vendeur, Math.max(1, q.ll)); if (C.analyser(jeu, e).statut[id] === "bloquee") e.forcees[id] = 1; if (bloquee) r.nouvelles.push(q);
+    C.avantElle(jeu, e, q).forEach(clore); prouver(q.vendeur, Math.max(1, q.ll)); if (C.analyser(jeu, e).statut[id] === "bloquee") e.forcees[id] = 1; if (bloquee) r.nouvelles.push(q);
   }
   const parVendeur = Map.groupBy(P.filter(p => p.vendeur), p => p.vendeur); // puis ce qui n'y est plus
   // Ton propre onglet Tasks mélange les vendeurs : s'il montre l'essentiel de tes quêtes, tu l'as fait défiler en entier.
@@ -98,10 +100,16 @@ export function comparer(jeu, etat, pages, pas = {}) {
   const partie = q => { const p = e.suiviTasks?.progression; return !vues.has(q.id) && (!p || q.id in p || q.llq > 0 || q.avant.length > 0); };
   if (tout) { for (const q of ouvertes) if (partie(q)) clore(q); serie(); }
   for (const [v, l] of parVendeur) { if (l.length === 1 && l[0].suite) { r.suite ||= v; continue; } for (const q of jeu.quetes) if (q.vendeur === v && avantAn[q.id] === "ouverte" && !q.arena && partie(q)) clore(q); serie(v); }
+  // Une quête finie depuis longtemps peut déjà compter dans ta réputation : on ne dépasse pas ce que tes quêtes finies expliquent, et un niveau gagné par ce surplus repart. Ref en donne aussi par Arena.
+  if (e.rep) for (const id of new Set([...r.finies, ...r.reprises].map(q => q.vendeur))) if (jeu.vendeurs[id]?.nom !== "Ref") {
+    const a = repAvant[id] || 0, b = e.rep[id] || 0, s = jeu.vendeurs[id]?.seuils || [], min = Math.max(sur[id] || 0, C.niveauVendeur(jeu, etat, id)); e.rep[id] = +Math.min(Math.max(a, b), Math.max(Math.min(a, b), C.reputation(jeu, e, id))).toFixed(2);
+    for (let n; (n = C.niveauVendeur(jeu, e, id)) > min && e.rep[id] < (s[n - 1]?.[1] || 0) - .001;) e.vendeurs[id] = n - 1;
+  }
   for (const [id, k] of Object.entries(lus)) if (C.niveauVendeur(jeu, e, id) && !monter(jeu, e, id, k) && k < C.niveauVendeur(jeu, e, id)) e.vendeurs[id] = k; // le portrait du jeu a toujours raison
   const lue = v => tout || parVendeur.has(v) && (parVendeur.get(v).length > 1 || !parVendeur.get(v)[0].suite);
-  // Aucune quête d'un niveau, alors qu'il en ouvre plusieurs d'un coup : la réputation y est, mais tu n'as pas encore ce niveau (il faut aussi acheter chez lui).
+  // Aucune quête d'un niveau, alors qu'il en ouvre plusieurs d'un coup : tu n'as pas encore ce niveau, ta réputation était surestimée.
   for (const id of Object.keys(jeu.vendeurs)) for (let n; (n = C.niveauVendeur(jeu, e, id)) > 1 && lue(id) && !lus[id];) { const l = jeu.quetes.filter(q => q.vendeur === id && q.ll === n && !q.saison && (q.camp === "Any" || q.camp === e.camp)); if (l.some(q => vues.has(q.id) || e.faites[q.id]) || l.filter(q => !q.llq && !q.avant.length && q.niveau <= e.niveau).length < 2) break; e.vendeurs[id] = n - 1; }
+  for (const id of Object.keys(jeu.vendeurs)) if (lus[id] || lue(id)) C.borner(jeu, e, id);
   for (const id of Object.keys(e.absentes)) if (lue(Q.get(id)?.vendeur) && !vues.has(id)) delete e.absentes[id];
   const an = C.analyser(jeu, e).statut; for (const q of jeu.quetes) if (lue(q.vendeur) && !q.arena && an[q.id] === "ouverte" && !vues.has(q.id) && !pas[q.id]) e.absentes[q.id] = 1; // ouverte pour l'app, mais pas dans ton jeu : elle attend, sans rien te demander
   for (const id of Object.keys(e.forcees)) { delete e.forcees[id]; if (vues.has(id) && !vues.get(id) && C.analyser(jeu, e).statut[id] === "bloquee") e.forcees[id] = 1; else if (!vues.has(id) && !e.faites[id] && !lue(Q.get(id)?.vendeur)) e.forcees[id] = 1; } // les séries expliquent presque toutes les quêtes : on ne garde que les autres

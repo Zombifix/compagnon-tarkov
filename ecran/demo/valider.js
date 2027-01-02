@@ -22,6 +22,8 @@ export function monter(id) {
   const l = suivreTenue(() => { C.passer(S.jeu, S.etat, id, n + 1); S.route = null; maj(); }), vend = nouveautes(id, n + 1, 4); rendre();
   dire(`${tete(id)}<p><b>${e(vendeur(id))} niveau ${n + 1}</b><span>${l.length ? "Ta tenue change" : vend.length ? "Il te vend maintenant" : "Ses quêtes de ce niveau sont ouvertes"}</span></p>${objets(l.length ? l.slice(0, 4) : vend)}`, () => remettre(avant));
 }
+// Il n'est pas monté en jeu : ta réputation était surestimée.
+function pasMonte(id) { const avant = structuredClone(S.etat); C.borner(S.jeu, S.etat, id); S.route = null; maj(); rendre(); dire(`${tete(id)}<p><b>${e(vendeur(id))} reste niveau ${nv(id)}</b><span>J'ai baissé sa réputation</span></p>`, () => remettre(avant)); }
 // ---------- Par capture ----------
 let suite = null; // les captures d'une même série s'ajoutent : la comparaison repart toujours de l'état d'avant
 const signe = x => JSON.stringify([x.faites, x.vendeurs, x.niveau, x.camp]);
@@ -98,7 +100,7 @@ async function mettreAJour() {
   ouvrir(`<header><h2>Mets ton coffre ou tes quêtes à jour</h2><button class="l-fermer" data-a="fermer" aria-label="Fermer">${ic("croix")}</button></header><div class="lit-capture">${ligne([etape(1, "En jeu, ouvre ton coffre ou <b>Tasks</b>"), etape(2, "Appuie sur " + combo()), etape(3, "Ici, <kbd>Ctrl</kbd> <kbd>V</kbd> et je trie. Autant de photos que tu veux")], "mode-capture")}<p class="l-doux">Pour tes quêtes, laisse « Show completed » décoché.</p>${window.captures ? `<button class="l-bascule bascule" data-a="captures-seules" role="switch" aria-checked="${seules()}"><i class="l-inter"></i><span><b>Lire mes captures toutes seules</b><small>Rien à coller. L'app regarde seulement les images que tu copies, et ne les garde pas.</small></span></button>` : ""}</div><footer><button class="l-btn" data-a="fermer">D'accord</button><button class="l-lien" data-a="choisir-image">Choisir une image</button></footer>`);
 }
 export const actions = {
-  "finir-vite": finirVite, finie: finirVite, monter,
+  "finir-vite": finirVite, finie: finirVite, monter, "pas-monte": pasMonte,
   "pas-encore": v => { if (suite.pas[v]) delete suite.pas[v]; else suite.pas[v] = 1; appliquer(); rendre(); montrer(); }, "releve-annuler": () => { const s = suite; suite = null; poserCles(s.avant, s.cles); if (s.coffre) S.etat.coffre = s.coffre; S.route = null; maj(); fermer(); rendre(); },
   "mettre-a-jour": mettreAJour,
   "captures-seules": (v, b) => { S.etat.capturesSeules = !seules(); b.setAttribute("aria-checked", S.etat.capturesSeules); maj(); suivre(); },

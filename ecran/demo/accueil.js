@@ -43,7 +43,6 @@ const pas = (im, quoi, gain, c = "") => `<li class="${c}">${im}<div><b>${e(quoi)
 const photo = o => image(o).replace("-icon.", "-512."); // sans le fond de case du jeu
 const deQuete = (y, gain) => pas(photo(y.x.etapes[0].o), dit(y.x), gain), enPlus = y => deQuete(y, [nomme(y.q), gagner(y.q)].filter(Boolean).join(" : "));
 const deHistoire = (h, c) => pas(h[0] === "falling-usb" ? obj(CLE_USB) : ic(/^Sors/.test(h[4]) ? "sortie" : "reperer"), (h[4] || h[5].fais[0][0]).replace(new RegExp(` (sur|de) ${court(c)}$`), ""), `L'histoire avance : ${h[1]}`, /^Sors/.test(h[4]) ? "v-sortie" : "");
-const ouvertes = g => S.jeu.quetes.filter(q => q.vendeur === g.id && q.ll === g.pal.n && S.an.statut[q.id] !== "faite" && (q.camp === "Any" || q.camp === S.etat.camp)).length;
 // Trois choses que tu pourras lui acheter : rangements ou armes, sinon de quoi te protéger.
 const etal = ids => `<div class="v-objets${ids.every(id => objet(id).l < 3 * objet(id).h) ? " carres" : ""}">${ids.map(id => `<button data-a="voir-objet" data-v="${id}" title="${e(objet(id).n)}">${obj(id)}<span translate="no">${e(objet(id).n.length < 22 ? objet(id).n : objet(id).c)}</span></button>`).join("")}</div>`;
 const vend = (v, n) => { const l = rayon(v, n); return (l.length ? l : nouveautes(v, n, 12).filter(id => objet(id).f !== "munitions").filter((id, i, t) => t.findIndex(x => objet(x).c === objet(id).c) === i)).slice(0, 3); };
@@ -53,7 +52,7 @@ const bouton = (r, id) => `<button class="l-btn" data-a="ce-raid" data-v="${id}"
 
 function duVendeur(g) {
   const v = vendeur(g.id), { n } = g.pal, r = g.r, objets = vend(g.id, n), base = { etal: monter(objets, `${v} ${niv(n)} te vend`) }, attend = g.jeune ? `${v} attend que tu sois ${niv(g.pal.niveau)}. Tu es ${niv(S.etat.niveau)}.` : "";
-  if (g.pret) { const q = ouvertes(g); return { ...base, pret: g.id, titre: `Passe ${v} au ${niv(n)}, sans sortir en raid`, dit: `Ta réputation suffit.${q ? ` Tu gagnes aussi ${pl(q, "quête")}.` : ""}`, pas: pas(tete(g.id), `Va voir ${v} dans le jeu`, `${v} passe ${niv(n)}`), actes: `<button class="l-btn" data-a="monter" data-v="${g.id}">C'est fait</button>` }; }
+  if (g.pret) return { ...base, pret: g.id, titre: `${v} est-il déjà ${niv(n)} ?`, dit: "D'après tes quêtes, oui. Un vendeur monte tout seul, tu n'as rien à faire.", pas: pas(tete(g.id), "Regarde son niveau en jeu", "Il est écrit sur son portrait"), actes: `<button class="l-btn" data-a="monter" data-v="${g.id}">Oui, ${niv(n)}</button><button class="l-lien" data-a="pas-monte" data-v="${g.id}">Non, pas encore</button>` };
   if (!r) return { ...base, titre: g.pal.manque ? `Rapproche ${v} du ${niv(n)}` : `${v} attend ton ${niv(g.pal.niveau)}`, dit: attend || (g.qs.length ? "Aucun raid ne l'avance directement ce soir." : `${v} n'a aucune quête ouverte pour toi.`), pas: g.qs.slice(0, 3).map(q => { const s = situer(q); return pas(tete(g.id), nomme(q), s.dit || s.o?.fais || s.o?.texte || gagner(q)); }).join(""), actes: `<button class="l-btn" data-a="voir-vendeur" data-v="${g.id}">Voir ${e(v)}</button>` };
   const seule = g.n < 2, reste = g.encore ? `Il ${g.encore > 1 ? `te restera ${g.encore} quêtes` : "te restera une quête"} avant le ${niv(n)}.` : seule ? `Une quête suffit${r.h.length ? ", et l'histoire avance dans le même raid" : ""}.` : `${g.n} quêtes au même endroit${r.h.length ? ", et l'histoire avance aussi" : ""}.`;
   return { ...base, r, titre: `Va sur ${nom(r.c)} et ${g.monte ? `fais monter ${v}` : `rapproche ${v} du ${niv(n)}`}`, dit: attend || reste + ATTENTION[r.ton],
@@ -78,7 +77,7 @@ function detailDe({ r, meurs }) {
     + `<div class="l-bas"><button class="l-lien" data-a="groupe" data-v="${S.etat.groupe ? "" : 1}">${S.etat.groupe ? "Je joue seul" : "On est plusieurs"}</button><button class="l-lien" data-a="sous" data-v="accueil/liste">Choisir mes quêtes${n ? `, ${pl(n, "prête", "prêtes")}` : ""}</button></div>`;
 }
 const ENVIES = { argent: ["De l'argent", "argent"], boss: ["Un boss", "boss"], objet: ["Un objet", "objet"], quete: ["Une quête", "fait"] };
-const manque = g => g.id === "histoire" ? `${pl(g.n, "étape")}<i> à faire</i>` : g.pret ? "Prêt<i> à monter</i>" : g.jeune ? `<i>À ton </i>${niv(g.pal.niveau)}` : g.assez ? `<i>Reste </i>${pl(g.n, "quête")}` : g.r ? "En route" : "Plus tard";
+const manque = g => g.id === "histoire" ? `${pl(g.n, "étape")}<i> à faire</i>` : g.pret ? "À vérifier" : g.jeune ? `<i>À ton </i>${niv(g.pal.niveau)}` : g.assez ? `<i>Reste </i>${pl(g.n, "quête")}` : g.r ? "En route" : "Plus tard";
 const visage = (id, la, im, n, s, c = "") => `<button class="${c}" data-a="viser" data-v="${id}" aria-pressed="${la}">${im}<b>${e(n)}</b><span>${s}</span></button>`;
 const avantDe = l => `<p class="v-avant">Avant de partir : ${l.map(y => `<button class="l-lien" data-a="sous" data-v="${y.va}">${e(petit(y.titre))}</button>`).join("")}<button class="l-lien l-doux" data-a="pas-maintenant">Plus tard</button></p>`;
 export function accueil(p) {

@@ -75,10 +75,17 @@ export const restants = (q, etat) => q.objectifs.filter(o => !etat.objectifs[o.i
 export const palier = (jeu, etat, id) => { const s = jeu.vendeurs[id]?.seuils || [], n = niveauVendeur(jeu, etat, id), but = s[n]; return n && but ? { n: n + 1, niveau: but[0], rep: but[1], manque: Math.max(0, +(but[1] - (etat.rep?.[id] || 0)).toFixed(2)) } : null; };
 // Un vendeur que tu montes à la main : sa réputation suit, sinon le palier d'après serait faux.
 export function passer(jeu, etat, id, n) { etat.vendeurs[id] = n; const s = jeu.vendeurs[id]?.seuils?.[n - 1]; if (etat.rep && s) etat.rep[id] = Math.max(etat.rep[id] || 0, s[1] || 0); }
+// Ta réputation est déduite, jamais lue : celle de départ selon ton édition, plus tes quêtes finies.
+export const reputation = (jeu, etat, id) => jeu.quetes.reduce((s, q) => s + (q.vendeur === id && etat.faites[q.id] && q.rep || 0), ["Standard", "Left Behind"].includes(etat.edition) ? 0 : .2);
+// Un vendeur monte tout seul dès que ton niveau et ta réputation suffisent : s'il n'est pas monté, tu as moins que le palier d'après.
+export function borner(jeu, etat, id) {
+  const s = jeu.vendeurs[id]?.seuils, n = niveauVendeur(jeu, etat, id), bas = s?.[n - 1]?.[1] || 0, but = s?.[n]; if (!etat.rep || !n || !s) return;
+  let r = Math.max(bas, etat.rep[id] || 0); if (but && but[1] > bas && etat.niveau >= but[0]) r = Math.min(r, but[1] - .01); etat.rep[id] = +r.toFixed(2);
+}
 export function finir(jeu, etat, q, sens = 1) {
   if (sens > 0 === !!etat.faites[q.id]) return; if (sens > 0) etat.faites[q.id] = 1; else delete etat.faites[q.id]; delete etat.absentes?.[q.id]; delete etat.forcees?.[q.id];
   if (!etat.rep || !q.rep) return; etat.rep[q.vendeur] = +((etat.rep[q.vendeur] || 0) + sens * q.rep).toFixed(2); const n0 = niveauVendeur(jeu, etat, q.vendeur), auto = etat.montees?.[q.id];
-  if (sens > 0) { for (let p; (p = palier(jeu, etat, q.vendeur)) && !p.manque && etat.niveau >= p.niveau;) etat.vendeurs[q.vendeur] = p.n; if (etat.vendeurs[q.vendeur] > n0) (etat.montees ||= {})[q.id] = [n0, etat.vendeurs[q.vendeur]]; }
+  if (sens > 0) { for (let p; (p = palier(jeu, etat, q.vendeur)) && !p.manque && etat.niveau >= p.niveau;) etat.vendeurs[q.vendeur] = p.n; if (etat.vendeurs[q.vendeur] > n0) (etat.montees ||= {})[q.id] = [n0, etat.vendeurs[q.vendeur]]; else if (auto) delete etat.montees[q.id]; }
   else if (auto) { if (n0 === auto[1]) etat.vendeurs[q.vendeur] = auto[0]; delete etat.montees[q.id]; } // décochée : le niveau qu'elle avait donné repart, pas celui que tu as réglé à la main
 }
 // Et si tu rendais ces quêtes ? Une copie de ta progression, la vraie ne bouge pas.
@@ -99,7 +106,7 @@ export function parCarte(jeu, etat, quetes) {
   }
   return { cartes, sans };
 }
-export function rendu(jeu, etat, l) { const e = { ...etat, faites: { ...etat.faites }, vendeurs: { ...etat.vendeurs }, rep: etat.rep && { ...etat.rep }, absentes: { ...etat.absentes }, forcees: { ...etat.forcees } }; for (const q of l) finir(jeu, e, q); return e; }
+export function rendu(jeu, etat, l) { const e = { ...etat, faites: { ...etat.faites }, vendeurs: { ...etat.vendeurs }, rep: etat.rep && { ...etat.rep }, absentes: { ...etat.absentes }, forcees: { ...etat.forcees }, montees: { ...etat.montees } }; for (const q of l) finir(jeu, e, q); return e; }
 // Le wiki aligne toutes les photos d'une quête : on range celles de chaque carte. Un nom de carte, ou l'ordre des étapes, dit où l'on est ; sinon la photo reste « ? ».
 const MOTS = { "streets-of-tarkov": /streets/i, "the-lab": /the.?lab(?!yr)/i, "ground-zero": /ground.?zero|sandbox/i, woods: /wood(?!en)/i };
 // Parmi les photos d'une quête, d'abord celle qui montre ce que cette étape te fait chercher ; le plan en dernier.
