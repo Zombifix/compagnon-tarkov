@@ -13,6 +13,8 @@ export const fichier = (id, mini) => `cartes/${id}${enRelief(id) ? mini ? "-3d" 
 const ANGLE = 36 * Math.PI / 180, COS = Math.cos(ANGLE), SIN = Math.sin(ANGLE);
 export const pli = (ox, oy, h) => ({ ox, oy, d: Math.max(900, h * 1.9) }), enCss = p => `translate(${p.ox}px,${p.oy}px) perspective(${p.d}px) rotateX(36deg) translate(${-p.ox}px,${-p.oy}px)`;
 export function plier({ ox, oy, d }, x, y) { const Y = y - oy, f = d / Math.max(d * .15, d - Y * SIN); return [ox + (x - ox) * f, oy + Y * COS * f]; }
+// Zoomée, une grande carte passe derrière la caméra et recouvre tout l'écran, menu compris. On la coupe avant, toujours sous le bas de l'écran. y : le haut de l'image, h : sa hauteur, k : son échelle.
+export const coupe = ({ oy, d }, y, h, k = 1) => { const t = h - (oy + d - y) / k; return t > 0 ? `inset(-100vh -100vw ${t}px)` : "none"; };
 export function deplier({ ox, oy, d }, x, y) { const v = y - oy, Y = v * d / Math.max(d * .15, d * COS + v * SIN); return [ox + (x - ox) * (d - Y * SIN) / d, oy + Y]; }
 const cadrer = (id, p, w, h, metres) => { const c = cal[id], [x, y] = ou(id, p), k = Math.max(w / (metres * parMetre(id)), w / c.l, h / c.h), b = (v, t, f) => Math.min(0, Math.max(t - f * k, t / 2 - v * k)), g = b(x, w, c.l), t = b(y, h, c.h); return { g, t, l: c.l * k, h: c.h * k, x: x * k + g, y: y * k + t }; };
 export function vignette(...a) { // un lieu vu du ciel, en style de fond (tailles en rem)
@@ -68,7 +70,7 @@ export class Carte {
   poser(liste, traits = "") { this.liste = liste = [...liste, ...(this.lieux || []).filter(l => !liste.some(r => r.lieu === l.nom || r.fixe && r.nom === l.nom)).map(l => ({ p: l, prio: PHARES.has(l.nom) ? -1 : -2, c: "nom", nom: l.nom, h: this.etiquette?.(l) || l.nom }))]; this.svg.innerHTML = traits; this.poses.innerHTML = liste.map((r, i) => `<div class="rep ${r.c || ""}" data-i="${i}" ${r.css ? `style="${r.css}"` : ""}>${r.c === "nom" ? `<span>${r.h}</span>` : `<button ${r.a ? `data-a="${r.a}" data-v="${r.v}"` : "tabindex=-1"} aria-label="${r.nom || ""}">${r.h}</button>`}</div>`).join(""); this.peindre(); }
   peindre() { this.placer(); this.demeler(); }
   placer() {
-    const { x, y, k } = this.o; this.monde.style.transform = `${enCss(this.pli || this.plan())} translate(${x}px,${y}px) scale(${k})`; if (Math.abs((this.ik || 0) * k - 1) > (this.vol ? .08 : 0)) this.el.style.setProperty("--ik", this.ik = 1 / k); // en vol, les traits ne changent d'épaisseur que par paliers
+    const { x, y, k } = this.o; this.monde.style.transform = `${enCss(this.pli || this.plan())} translate(${x}px,${y}px) scale(${k})`; this.monde.style.clipPath = coupe(this.pli, y, cal[this.id].h, k); if (Math.abs((this.ik || 0) * k - 1) > (this.vol ? .08 : 0)) this.el.style.setProperty("--ik", this.ik = 1 / k); // en vol, les traits ne changent d'épaisseur que par paliers
     const l = [...this.poses.children]; l.forEach((n, i) => { const [a, b] = this.place(this.liste[i].p); const [X, Y] = this.ecran(a, b); n.style.transform = `translate(${X}px,${Y}px)`; });
   }
   demeler() { // deux repères ne se marchent jamais dessus : le moins important devient un point

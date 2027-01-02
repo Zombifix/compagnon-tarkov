@@ -1,5 +1,5 @@
 // Les pièces de La ligne. Une page ne dessine jamais une ligne à la main : elle liste ses arrêts, le tracé suit.
-import { e } from "../outils.js"; import { couvert, dimensions, enCss, fichier, ou, pli, plier } from "./carte.js"; import { S as E } from "./demo.js";
+import { e } from "../outils.js"; import { coupe, couvert, dimensions, enCss, fichier, ou, pli, plier } from "./carte.js"; import { S as E } from "./demo.js";
 const REM = () => parseFloat(getComputedStyle(document.documentElement).fontSize), tous = (s, r) => [...r.querySelectorAll(s)];
 // arret(états, contenu du rond, titre, précision, { plus : la suite en HTML, att : attributs, geste : « data-a="…" » si tout l'arrêt se touche })
 // Le titre et la précision sont du HTML déjà échappé.
@@ -57,7 +57,7 @@ function cadrer(S) {
   const W = S.clientWidth, H = S.clientHeight, r = REM(); if (!W || !H) return; const w = +S.dataset.l, h = +S.dataset.h, M = tous(":scope>.l-marque", S), dans = M.filter(n => !("hors" in n.dataset)), m = S.dataset.marge.split(",").map((v, i) => (i === 2 && H < 50 * r ? Math.min(v, 4) : v) * r), [tete, , bas0, bord0] = couvert(S), fx = Math.min(1, (W - bord0) * .55 / (m[1] + m[3])), fy = Math.min(1, (H - bas0) * .5 / (m[0] + m[2])), [mh, md, mb, mg] = [Math.max(m[0] * fy, tete), m[1] * fx, m[2] * fy + bas0, m[3] * fx + bord0];
   const X = dans.length ? dans.map(n => +n.dataset.x) : [0, w], Y = dans.length ? dans.map(n => +n.dataset.y) : [0, h], x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), zw = W - mg - md, zh = H - mh - mb;
   const tient = Math.min(zw / Math.max(x1 - x0, 1), zh / Math.max(y1 - y0, 1)), k = Math.max(Math.min((W - bord0) / w, H / h), Math.min(tient, Math.max((W - bord0) / w, H / h, zw / Math.max(x1 - x0, +S.dataset.large)))), borne = (t, a, b, l) => l * k < b - a ? (a + b - l * k) / 2 : Math.min(a, Math.max(b - l * k, t)), tx = borne(mg + zw / 2 - (x0 + x1) / 2 * k, bord0, W, w), cy = mh + zh / 2 - (y0 + y1) / 2 * k, ty = h * k < H ? cy : borne(cy, 0, bord0 ? H : H - bas0, h), couche = pli(mg + zw / 2, mh + zh / 2, H);
-  S.firstElementChild.style.cssText = `width:${w * k}px;height:${h * k}px;transform:${enCss(couche)} translate(${tx}px,${ty}px)`;
+  S.firstElementChild.style.cssText = `width:${w * k}px;height:${h * k}px;transform:${enCss(couche)} translate(${tx}px,${ty}px);clip-path:${coupe(couche, ty, h * k)}`;
   const P = M.map(n => plier(couche, +n.dataset.x * k + tx, +n.dataset.y * k + ty)), ronds = M.map((n, i) => n.querySelector(":scope>.l-n") && i).filter(i => i !== false && i !== null);
   if (!("trajet" in S.dataset)) ronds.forEach((i, j) => ronds.slice(0, j).forEach(q => { const dx = P[i][0] - P[q][0] || .1, dy = P[i][1] - P[q][1], d = Math.hypot(dx, dy); if (d < 5.4 * r) P[i] = [P[q][0] + dx / d * 5.4 * r, P[q][1] + dy / d * 5.4 * r]; })); // deux numéros ne se couvrent jamais
   M.forEach((n, i) => { n.style.transform = `translate(${P[i][0]}px,${P[i][1]}px)`; });
