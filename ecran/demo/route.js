@@ -19,10 +19,9 @@ function coinsCles(c, objets) {
   const g = C.grappes([...l.values()], 45).map(pts => { const m = C.milieu(pts), r = Math.max(...pts.map(p => C.dist(p, m))) + 9; return { ...m, pts, r: Math.max(16, r), nom: C.nomLieu(c, m), ids: [...new Set(pts.flatMap(p => [...p.ids]))], chance: pts.reduce((s, p) => s + p.chance, 0) }; }).filter(x => x.nom !== "Lightkeeper Island").sort((a, b) => b.chance - a.chance), pris = [];
   for (const x of g) if (pris.length < ARRETS && pris.every(y => C.dist(x, y) > x.r + y.r)) pris.push(x); return pris;
 }
-const simple = c => ({ ...c, sorties: c.sorties.filter(s => !/clé|courant/i.test(s.courte || "")) }); // une sortie qui demande une clé ou le courant ne se conseille pas
 const ordres = l => l.length < 2 ? [l] : l.flatMap((x, i) => ordres(l.filter((_, j) => j !== i)).map(r => [x, ...r]));
-export function ranger(c, l, tete) { // le chemin le plus court qui finit près d'une sortie, et qui part du meilleur lieu quand il y en a un
-  return ordres(l).filter(o => !tete || o[0] === tete).map(o => { const s = o.length && C.sortieDepuis(simple(c), S.etat, o.at(-1))?.s; return { arrets: o, sortie: s, d: o.slice(1).reduce((d, p, i) => d + C.dist(o[i], p), 0) + (s ? C.dist(o.at(-1), s) : 0) }; }).sort((a, b) => a.d - b.d)[0];
+function ranger(l, tete) { // le chemin le plus court qui finit à la sortie, et qui part du meilleur lieu quand il y en a un
+  return ordres(l).filter(o => !tete || o[0] === tete).map(o => { const s = S.tour.sortie; return { arrets: o, sortie: s, d: o.slice(1).reduce((d, p, i) => d + C.dist(o[i], p), 0) + (o.length && s ? C.dist(o.at(-1), s) : 0) }; }).sort((a, b) => a.d - b.d)[0];
 }
 let memo = {};
 export function routes() { // une route par besoin : les objets qui servent à la même chose se cherchent ensemble, chacun avec le nombre qu'il faut pour elle
@@ -56,8 +55,8 @@ const ici = x => x.la.find(y => y.c === carte());
 export const but = () => S.but === "cles" ? "cles" : routes().find(x => x.id === S.but) || S.but !== "argent" && routes().filter(x => vautLeRaid(x, ici(x))).sort((a, b) => partDe(ici(b)) - partDe(ici(a)))[0] || argent(); // sans choix de ta part : ce qui vaut le raid sur cette carte, sinon l'argent
 export function trajet() { // la route affichée : les arrêts dans l'ordre et la sortie
   const c = carte(), b = but(); if (!b) return { arrets: [], objets: [] };
-  if (b !== "cles") { const l = arrets(c, b.la.find(y => y.c === c)?.l || []); return { ...ranger(c, l, l[0]) || { arrets: [] }, objets: b.objets, b }; }
-  const objets = cles().filter(x => x.pts(c).length); return { ...ranger(c, coinsCles(c, objets)) || { arrets: [] }, objets, b };
+  if (b !== "cles") { const l = arrets(c, b.la.find(y => y.c === c)?.l || []); return { ...ranger(l, l[0]), objets: b.objets, b }; }
+  const objets = cles().filter(x => x.pts(c).length); return { ...ranger(coinsCles(c, objets)), objets, b };
 }
 export const couche = {
   nom: "Route",
@@ -68,7 +67,7 @@ export const couche = {
   chemin: () => { const { arrets, sortie } = trajet(); return [...arrets, sortie].filter(Boolean); },
   traits() {
     const { arrets: l, sortie: s } = trajet(), t = (p, c) => trait(S.carte, p, "liaison sous") + trait(S.carte, p, "liaison " + c), m = parMetre(S.carte);
-    return traitsPerils(perils(l)) + (l.length > 1 ? t(l, "") : "") + (s ? t([l.at(-1), s], "exfil") : "") + l.flatMap(a => a.pts.map(p => rond(S.carte, p, 1.9 * m, "grain"))).join("");
+    return traitsPerils(perils(l)) + (l.length > 1 ? t(l, "") : "") + (s && l.length ? t([l.at(-1), s], "exfil") : "") + l.flatMap(a => a.pts.map(p => rond(S.carte, p, 1.9 * m, "grain"))).join("");
   },
   fiche: () => S.but === "cles" ? colonneCles() : colonne(),
 };

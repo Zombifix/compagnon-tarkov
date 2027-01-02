@@ -36,5 +36,5 @@ export function butin(id) {
     </div><footer><button class="l-btn" data-a="fermer">Revenir au raid</button><button class="l-lien" data-a="voir-objet" data-v="${id}">Fiche complète</button></footer>`);
 }
 export const actions = {
-  "depart-guide": () => { S.enRaid = true; S.lieu = {}; S.inverse = S.pres = false; S.arret = 0; maj(); aller("raid", { lentille: S.pourRoute ? "route" : S.plan.arrets.length ? "guide" : "quetes" }); },
+  "depart-guide": () => { S.enRaid = true; S.lieu = {}; S.pres = false; S.arret = 0; maj(); aller("raid", { lentille: "guide" }); },
 };

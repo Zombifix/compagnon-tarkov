@@ -229,12 +229,12 @@ export function arretsDe(jeu, etat, carte, an = analyser(jeu, etat), seule = nul
 }
 
 // ---------- Route ----------
-function croise(a, b, poly) {
+export function croise(a, b, poly) {
   const cote = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
   const A = [a.x, a.z], B = [b.x, b.z];
   return poly.some((p, i) => { const q = poly[(i + 1) % poly.length]; return cote(A, B, p) * cote(A, B, q) < 0 && cote(p, q, A) * cote(p, q, B) < 0; });
 }
-function distSegment(p, a, b) {
+export function distSegment(p, a, b) {
   const dx = b.x - a.x, dz = b.z - a.z, l = dx * dx + dz * dz, t = l ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / l)) : 0;
   return Math.hypot(p.x - a.x - t * dx, p.z - a.z - t * dz);
 }
@@ -249,7 +249,7 @@ export function cout(carte, etat, a, b) {
 export const mortsSur = (etat, id) => etat.raids.filter(r => r.issue === "mort" && r.mort?.x != null && (!id || r.carte === id)).map(r => ({ ...r.mort, carte: r.carte, fin: r.fin }));
 
 export function sortiesPossibles(carte, etat) { return carte.sorties.filter(s => !etat.fermees[s.id] && !s.coop && !(etat.hostile && s.untar) && !(etat.groupe && /^Seul/.test(s.courte || ""))); }
-function coutSortie(carte, etat, s, depart, forcee, voulues) {
+export function coutSortie(carte, etat, s, depart, forcee, voulues) {
   if (forcee) return s.id === forcee ? 0 : Infinity;
   const D = taille(carte); let c = 0;
   if (s.untar) c += D * .1; else if (s.condition) c += D * .35; if (s.toujours !== true) c += D * .15; if (s.etat === "tard") c += D * .3; // une sortie sûre vaut un détour

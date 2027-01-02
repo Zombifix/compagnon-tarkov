@@ -41,7 +41,7 @@ export function secteursDe(c) {
 }
 export const reperer=c=>secteursDe(c).filter(l=>l.nom && l.score>0 && (l.caisses || l.objets.length));
 
-const l=()=>S.page==="raid" && S.inverse ? [...S.plan.arrets].reverse() : S.plan.arrets;
+const l=()=>S.page==="raid" ? S.trace.arrets : S.plan.arrets;
 export const gestesTable={
   "autre-point":v=>{
     const [id,a]=v.split("|"), p=S.etat.preparation ||= {}, x=p[S.carte] ||= {sac:{},sans:{},lieux:{}};

@@ -5,6 +5,7 @@ import { gestesTable } from "./table.js"; import * as Liste from "./liste.js";
 import { plan, recommandations, itineraire } from "./conseil.js";
 import * as Panorama from "./panorama.js";
 import * as Briefing from "./briefing.js";
+import * as Filtres from "./filtres.js";
 import { e, img, pl, li, ic, chargerPictos } from "../outils.js"; import * as C from "../cerveau.js"; import * as Plan from "../plan.js"; import { regler, fichier } from "./carte.js";
 import "./ligne.js"; import * as Raid from "./raid.js"; import * as Route from "./route.js"; import * as Accueil from "./accueil.js"; import * as Pages from "./pages.js"; import * as Suite from "./suite.js"; import * as Depart from "./depart.js"; import * as Tenues from "./tenues.js"; import * as Tiers from "./tiers.js"; import * as Trouver from "./trouver.js"; import * as Serveurs from "./serveurs.js"; import * as Debloquer from "./debloquer.js"; import * as Valider from "./valider.js"; import * as Quetes from "./quetes.js"; import * as Butin from "./butin.js"; import * as Fabriquer from "./fabriquer.js"; import * as Cercle from "./cercle.js"; import * as Coffre from "./coffre.js"; import * as Tri from "./tri.js"; import * as Ramasser from "./ramasser.js"; import * as Avoir from "./avoir.js"; import * as Caches from "./cachettes.js"; import * as Volet from "./volet.js"; import * as Fiche from "./fiche.js"; import * as Missions from "./missions.js"; import * as Arrivee from "./arrivee.js";
 export const $ = (s, r = document) => r.querySelector(s), nb = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(".", ",") + " M" : n >= 1e3 ? Math.round(n / 1e3) + " k" : String(Math.round(n));
@@ -22,7 +23,7 @@ export const objet = id => {
 export const pic = (u, c = "", alt = "") => `<img ${c ? `class="${c}"` : ""} src="${img(u)}" alt="${e(alt)}" draggable="false" loading="lazy">`, obj = (id, c = "obj") => pic(objet(id).i, c, objet(id).n), tete = (id, c = "tete") => pic(S.jeu.vendeurs[id]?.portrait, c, S.jeu.vendeurs[id]?.nom), vendeur = id => S.jeu.vendeurs[id]?.nom || "";
 export const carte = (id = S.carte) => S.jeu.cartes.find(c => c.id === id), quete = id => S.jeu.quetes.find(q => q.id === id);
 export const focus = () => { const q = S.etat.focus && quete(S.etat.focus); return q && S.an.statut[q.id] === "ouverte" ? q : null; }; // une seule quête à la fois, tant qu'elle n'est pas finie
-export const versCarte = id => { S.carte = id; S.inverse = false; S.arret = 0; S.sortie = null; S.route = null; S.pres = S.pourRoute = false; S.lieu = {}; maj(); }; // un raid tout neuf sur cette carte
+export const versCarte = id => { S.carte = id; S.departRaid = null; S.choisirDepart = false; S.arret = 0; S.sortie = null; S.route = null; S.pres = S.pourRoute = false; S.lieu = {}; maj(); }; // un raid tout neuf sur cette carte
 let sauve; export const garder = () => { clearTimeout(sauve); sauve = setTimeout(() => fetch("/api/etat", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(S.etat) }).then(r => { if (!r.ok) throw new Error(r.status); }).catch(err => console.warn("Sauvegarde :", err.message)), 400); };
 export function maj() {
   S.an = C.analyser(S.jeu, S.etat);
@@ -37,6 +38,7 @@ export function maj() {
     S.tour = C.tournee(S.jeu,S.etat,carte(),{an:S.an,sortie:S.sortie,seule:focus()?.id,points:S.points,positions,choix});
   }
   S.route = null;
+  Filtres.calculer();
   if (S.pret2) garder();
 }
 
@@ -56,7 +58,7 @@ const menu = () => S.page === "raid" ? Raid.menu() : Suite.menu[rubriqueDe()] ||
 const LIEU = new Set(["accueil/depart", "butin/coffre", "accueil/briefing", "accueil/liste", "butin/ramasser", "missions/cocher", "planque/fabriquer"]), PLEIN = new Set(["missions/cocher", "butin/ramasser", "butin/coffre", "quetes/cartes","quetes/faire", "accueil/briefing", "accueil/liste", "accueil/depart", "accueil/tenue", "autre/audio", "autre/casques", "autre/gilets", "autre/calibres", "autre/trouver", "autre/serveurs", "planque/fabriquer"]), plein = () => S.page === "raid" || PLEIN.has(S.page + "/" + S.sous[S.page]);
 function pages() {
   const rail = S.page === "raid", a = !rail && Suite.annexe(ici()), l = menu(), m = $("#pages"); m.hidden = !a && !l.length; m.className = rail ? "rail" : "onglets";
-  m.innerHTML = a ? `<button class="annexe-de" data-a="sous" data-v="${a.mere}">‹ ${e(a.nom)}</button>${a.titre ? `<b class="annexe">${e(a.titre)}</b>` : ""}` : l.map(([id, n]) => `<button data-a="sous" data-v="${id}" ${id === ici() || rail && id === "butin" && S.lentille === "route" ? 'aria-current="page"' : ""} data-t="${n}">${n}</button>`).join("");
+  m.innerHTML = a ? `<button class="annexe-de" data-a="sous" data-v="${a.mere}">‹ ${e(a.nom)}</button>${a.titre ? `<b class="annexe">${e(a.titre)}</b>` : ""}` : l.map(([id, n]) => `<button data-a="sous" data-v="${id}" ${id === ici() ? 'aria-current="page"' : ""} data-t="${n}">${n}</button>`).join("");
 }
 // « page/sous » mène partout ; un nom seul reste dans la page où tu es.
 export const sous = v => { const [p, s] = v.includes("/") ? v.split("/") : [S.page, v], r = ici() === "accueil/briefing" && ["liste", "tenue", "depart"].includes(s) && (S.raids?.find(x => x.id + x.c.id === S.grand) || S.raids?.[0]); if (r && r.c.id !== S.carte) versCarte(r.c.id); /* la suite prépare le raid que tu regardes */ return p !== "raid" ? aller(p, { sous: { ...S.sous, [p]: s } }) : S.page === "raid" ? Raid.actions.lentille(s) : aller("raid", { lentille: s }); };
@@ -69,10 +71,9 @@ export function haut() { // les rubriques, puis où tu es, chercher et toi
 }
 export function aller(page, { tri, ...plus } = {}, trace = true) { Volet.actions["volet-fermer"](); const avant = S.page + S.sous[S.page]; if (!avant.startsWith(page) || avant !== page + S.sous[page]) S.plus = false; Object.assign(S, plus); if (tri) S.sous.butin = tri; S.page = page; rendre(avant !== page + S.sous[page]); const h = "#" + [page, ...(page === "raid" ? [S.carte, S.lentille] : [S.sous[page]])].join("/"); if (trace && location.hash !== h) history.pushState(null, "", h); }
 function lireAdresse() { const [p, a, b] = location.hash.slice(1).split("/"); if (p === "raid") { if (a && carte(a)) S.carte = a; if (["guide", "route", "quetes", "butin", "cachettes", "boss", "cles", "sorties"].includes(b)) S.lentille = b; return p; } if (!S.sous[p]) return "accueil"; if (p + a === "planquecercle") { S.sous.butin = a; return "butin"; } if (a && VUES[p + "/" + a]) S.sous[p] = a; return p; }
-addEventListener("popstate", () => { const c = S.carte, p = lireAdresse(); if (c !== S.carte) { S.lieu = {}; S.route = null; S.sortie = null; } maj(); S.page = ""; aller(p, {}, false); });
+addEventListener("popstate", () => { const c = S.carte, p = lireAdresse(); if (c !== S.carte) { S.departRaid = null; S.choisirDepart = S.pres = S.pourRoute = false; S.lieu = {}; S.route = null; S.sortie = null; } maj(); S.page = ""; aller(p, {}, false); });
 export function rendre(neuf = false) {
   if (S.page === "raid") {
-    if (!S.plan.arrets.length && S.lentille === "guide") S.lentille = "quetes";
     if (S.session?.carte !== S.carte) S.session = { carte: S.carte, debut: Date.now(), niveaux: { ...S.etat.vendeurs }, faites: new Set(Object.keys(S.etat.faites).filter(id => S.etat.faites[id])) };
   }
   haut(); Volet.quitter(); fermer(); const p = $("#page"); if (neuf) { p.innerHTML = ""; p.scrollTop = 0; p.className = `p-${S.page} s-${S.page === "raid" ? "" : S.sous[S.page]}${plein() ? " plein" : ""}`; Raid.oublier(); }
@@ -104,7 +105,7 @@ function resultats(t) {
 }
 function trouve(t, v) {
   if (t === "objet" && S.page === "raid") return Briefing.butin(v); if (t === "objet" || t === "cle") return ACTIONS["voir-objet"](v); if (t === "quete") return Quetes.actions["voir-quete"](v);
-  const [c, l] = v.split("|"); versCarte(c); S.lieu = l ? { butin: l, dedans: true } : {}; aller("raid", { lentille: l ? "butin" : "quetes" }); Raid.recadrer(); }
+  const [c, l] = v.split("|"); versCarte(c); S.lieu = l ? { butin: l, dedans: true } : {}; aller("raid", { lentille: l ? "butin" : "guide" }); Raid.recadrer(); }
 document.addEventListener("error",ev=>{
   if(ev.target.matches?.("img.obj")) ev.target.classList.add("image-indisponible");
 },true);
@@ -113,30 +114,31 @@ document.addEventListener("input", ev => { if (ev.target.id !== "cherche") retur
 // ---------- Les gestes ----------
 function rubrique(v) {
   if (v === "butin") return aller("butin", { tri: S.enRaid ? "ramasser" : "coffre" }); // en raid tu ramasses, à la planque tu tries
-  if (v === "raid" && S.page !== "raid" && !S.session) S.lentille = "guide";
+  if (v === "raid" && S.page === "raid") return Raid.actions.lentille("guide");
+  if (v === "raid") { S.lentille = "guide"; S.pres = S.plus = false; }
   const main = { accueil: "briefing", planque: "fabriquer", profil: "toi" }[v]; aller(v, main ? { sous: { ...S.sous, [v]: main } } : {});
 }
 // Le détail s'ouvre par-dessus la phrase ; ce qui est caché ne se touche pas.
 function plier(n = $("#page .l-lieu")) { if (!n) return; n.classList.toggle("plus", !!S.plus); n.querySelector(".l-detail").inert = !S.plus; n.querySelector(".l-texte").inert = !!S.plus; }
-const detail = () => { S.plus = !S.plus; plier(); $(S.plus ? "#page .l-retour" : "#page .l-phrase [data-a=detail]")?.focus({ preventScroll: true }); dispatchEvent(new Event("toggle")); };
+const detail = () => { S.plus = !S.plus; plier(); if (!S.plus && S.page === "raid" && S.lentille === "guide" && S.pres) Raid.actions.recentrer(); $(S.plus ? "#page .l-retour" : "#page .l-phrase [data-a=detail]")?.focus({ preventScroll: true }); dispatchEvent(new Event("toggle")); };
 export const replier = () => { if (S.plus) detail(); };
 const ACTIONS = {
   detail, page: v => rubrique(v), sous, fermer, "choix-carte": choixCarte, recommencer: () => ouvrir(`<header><h2>Repartir de zéro ?</h2>${fermeture()}</header><p class="l-dit">Ton niveau, tes quêtes, ton coffre et ta planque sont effacés. À faire pour une nouvelle saison.</p><footer><button class="l-btn" data-a="recommencer-oui">Repartir de zéro</button><button class="l-lien" data-a="fermer">Garder ma progression</button></footer>`),
   "recommencer-oui": () => { const avant = S.etat; S.etat = { ...nouveau(), capturesSeules: avant.capturesSeules, edition: avant.edition || "Unheard" }; fermer(); maj(); rendre(true); dire("Tu repars de zéro", () => { S.etat = avant; maj(); rendre(true); }); },
-  carte: v => { versCarte(v); rendre(); Raid.recadrer(); }, trouve: (v, b) => trouve(b.dataset.t, v), ...Raid.actions, ...Route.actions, ...Accueil.actions, ...Pages.actions, ...Suite.actions, ...Depart.actions, ...Tenues.actions, ...Tiers.actions, ...Trouver.actions, ...Serveurs.actions, ...Quetes.actions, ...Butin.actions, ...Ramasser.actions, ...Fabriquer.actions, ...Coffre.actions, ...Tri.actions, ...Cercle.actions, ...Avoir.actions, ...Debloquer.actions, ...Caches.actions, ...Volet.actions, ...Valider.actions, ...Briefing.actions, ...gestesTable, ...Panorama.actions, ...Liste.actions, ...Fiche.actions, ...Missions.actions, ...Arrivee.actions,
+  carte: v => { versCarte(v); rendre(); Raid.recadrer(); }, trouve: (v, b) => trouve(b.dataset.t, v), ...Raid.actions, ...Filtres.actions, ...Route.actions, ...Accueil.actions, ...Pages.actions, ...Suite.actions, ...Depart.actions, ...Tenues.actions, ...Tiers.actions, ...Trouver.actions, ...Serveurs.actions, ...Quetes.actions, ...Butin.actions, ...Ramasser.actions, ...Fabriquer.actions, ...Coffre.actions, ...Tri.actions, ...Cercle.actions, ...Avoir.actions, ...Debloquer.actions, ...Caches.actions, ...Volet.actions, ...Valider.actions, ...Briefing.actions, ...gestesTable, ...Panorama.actions, ...Liste.actions, ...Fiche.actions, ...Missions.actions, ...Arrivee.actions,
   "express-objet": v => S.page==="raid" ? Briefing.butin(v) : ACTIONS["voir-objet"](v),
-  "aide-raid": () => { const a=(S.inverse?[...S.plan.arrets].reverse():S.plan.arrets)[S.arret]; if(a) Panorama.aide(carte(),a,a.taches[0]); },
+  "aide-raid": () => { const a = S.trace.arrets[S.arret]; if (a?.taches.length) Panorama.aide(carte(), a, a.taches[0]); },
 };
 document.addEventListener("click", ev => { const b = ev.target.closest("[data-a]"); if (!b) { if (!ev.target.closest("#dessus,.cherche")) fermer(); return; } ACTIONS[b.dataset.a]?.(b.dataset.v, b, ev); });
 document.addEventListener("keydown", ev => {
   if (S.etat?.arrivee && ev.key !== "Escape") return; // au premier lancement, les raccourcis attendent
-  if (ev.key === "Escape") { if (!$("#dessus").innerHTML && S.page === "raid") $("#page .fermer-fiche")?.click(); if (!$("#dessus").innerHTML && S.plus) detail(); fermer(); ev.target.blur?.(); } if (ev.target.matches("input")) { if (ev.key === "Enter" && ev.target.id === "cherche") { ev.preventDefault(); $("#dessus .trouvailles button")?.click(); } if (ev.key === "ArrowDown") $("#dessus .trouvailles button")?.focus(); return; } if (ev.ctrlKey || ev.altKey || ev.metaKey) return; if (ev.key.toLowerCase()==="b" && S.page==="raid" && !$("#dessus").innerHTML) return Raid.actions.lentille("butin"); if (ev.key === "/") { ev.preventDefault(); $("#cherche").focus(); return; }
+  if (ev.key === "Escape") { if (!$("#dessus").innerHTML && S.page === "raid") $("#page .fermer-fiche")?.click(); if (!$("#dessus").innerHTML && S.plus) detail(); fermer(); ev.target.blur?.(); } if (ev.target.matches("input:not([type=checkbox],[type=radio])")) { if (ev.key === "Enter" && ev.target.id === "cherche") { ev.preventDefault(); $("#dessus .trouvailles button")?.click(); } if (ev.key === "ArrowDown") $("#dessus .trouvailles button")?.focus(); return; } if (ev.ctrlKey || ev.altKey || ev.metaKey) return; if (ev.key.toLowerCase()==="b" && S.page==="raid" && !$("#dessus").innerHTML) return Raid.actions.lentille("butin"); if (ev.key === "/") { ev.preventDefault(); $("#cherche").focus(); return; }
   if ($("#dessus .feuille:not(.part)")) return; const n = +ev.key, l = menu(), k = ev.key.toLowerCase(), i = l.findIndex(x => x[0] === ici());
   if (n >= 1 && n <= RUBRIQUES.length + 1) rubrique([...RUBRIQUES.map(x => x[0]), "profil"][n - 1]); else if (l.length && (k === "arrowright" || k === "arrowleft")) { ev.preventDefault(); sous(l[(Math.max(0, i) + (k === "arrowright" ? 1 : l.length - 1)) % l.length][0]); } else if (k === "m") choixCarte();
 });
 let attend; addEventListener("resize", () => { clearTimeout(attend); attend = setTimeout(() => S.pret2 && rendre(true), 120); }); // la fenêtre s'agrandit pendant le chargement : rien à redessiner encore
 
-[S.jeu, S.D, S.X, S.M, S.C, S.A, S.relief, S.points, S.caches, S.T, S.K, S.G, S.R, S.L, S.chances, S.E] = await Promise.all([json("/api/jeu").catch(err => { document.body.classList.add("pret"); $("#page").textContent = "Les données du jeu n'arrivent pas. Vérifie ta connexion, puis relance l'app."; throw err; }), json("donnees.json"), json("suite.json"), json("meta.json"), json("catalogue.json"), json("acces.json"), json("cartes/relief.json"), json("points/objets.json"), json("points/cachettes.json"), json("tenues.json"), json("caisses.json"), json("grilles.json"), json("tiers.json"), json("lieux.json"), json("chances.json"), json("equip.json"), Plan.charger(), chargerPictos()]); for (const c of S.jeu.cartes) c.butin = S.D.loot[c.id]; regler(S.D.calage, S.relief); S.D.objets = { ...S.M.objets, ...S.X.objets, ...S.D.objets };
+[S.jeu, S.D, S.X, S.M, S.C, S.A, S.relief, S.points, S.caches, S.T, S.K, S.G, S.R, S.L, S.chances, S.E, S.documents] = await Promise.all([json("/api/jeu").catch(err => { document.body.classList.add("pret"); $("#page").textContent = "Les données du jeu n'arrivent pas. Vérifie ta connexion, puis relance l'app."; throw err; }), json("donnees.json"), json("suite.json"), json("meta.json"), json("catalogue.json"), json("acces.json"), json("cartes/relief.json"), json("points/objets.json"), json("points/cachettes.json"), json("tenues.json"), json("caisses.json"), json("grilles.json"), json("tiers.json"), json("lieux.json"), json("chances.json"), json("equip.json"), json("points/documents.json"), Plan.charger(), chargerPictos()]); for (const c of S.jeu.cartes) c.butin = S.D.loot[c.id]; regler(S.D.calage, S.relief); S.D.objets = { ...S.M.objets, ...S.X.objets, ...S.D.objets };
 // Ce qui manque à une progression ancienne se complète avec du vide, jamais avec celle d'un autre.
 const neuf = () => C.etatNeuf(S.D.planque.map(s => s.id)), nouveau = () => ({ ...neuf(), histoire: Missions.sansHistoire(), edition: "Standard", capturesSeules: false, arrivee: {} });
 // Les stations portent le nom qu'elles ont dans ton jeu.

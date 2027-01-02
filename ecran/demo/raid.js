@@ -1,7 +1,7 @@
-// En raid, rien à toucher : la carte montre où aller, la liste dit quoi y faire et par où sortir. Cliquer un point ouvre sa fiche ; le menu du bas change de couche.
+// En raid, le trajet reste le point de départ de toutes les fiches.
 import { e, pl, ic, li } from "../outils.js"; import * as C from "../cerveau.js"; 
 import { S, $, nb, pic, obj, objet, tete, carte, maj, versCarte, focus, rendre as tout, aller, ouvrir, fermer, besoins } from "./demo.js"; import * as Volet from "./volet.js";
-import { geste } from "./briefing.js"; import * as Guide from "./guide.js"; import { parcours } from "./guide.js"; import * as Route from "./route.js";
+import { geste } from "./briefing.js"; import * as Guide from "./guide.js"; import { parcours } from "./guide.js"; import * as Route from "./route.js"; import * as Filtres from "./filtres.js";
 import { secteursDe } from "./table.js";
 import { aide } from "./panorama.js";
 import { Carte, rond, aire, vignette, pointDans, cote, parMetre, dimensions } from "./carte.js"; import * as Points from "./points.js"; import { bascule, phrase } from "./ligne.js"; import * as Caches from "./cachettes.js"; import { repere } from "./pourquoi.js"; import { finirVite } from "./valider.js"; import { secours } from "./depart.js"; import * as Ramasser from "./ramasser.js"; import { cartesPour, classe, pct as chance } from "./trouver.js";
@@ -14,7 +14,7 @@ export const fermee = s => S.etat.hostile && s.untar || S.etat.groupe && /^Seul/
 const patrouilles = () => uniq(untar(carte()), z => Math.round(z.x / 20) + "," + Math.round(z.z / 20)).slice(0, 6);
 export const vraisBoss = c => c.boss.filter(b => !/UNTAR/.test(b.nom)), untar = c => c.boss.filter(b => /UNTAR/.test(b.nom)).flatMap(b => b.zones), uniq = (l, f) => [...new Map(l.map(x => [f(x), x])).values()];
 export const taches = a => uniq(a.taches, t => t.o.id);
-const portes = () => { const c = carte(), b = Object.fromEntries(C.bilanCles(S.jeu, S.etat, S.an).map(k => [k.id, k])), r = C.taille(c) * .02; return uniq(c.serrures.filter(s => b[s.cle]).map(s => ({ ...s, k: b[s.cle], v: C.verdictCle(b[s.cle]) })), s => s.cle).map(s => ({ ...s, id: s.cle, rang: s.k.maintenant.length ? 6 : s.k.aMoi ? 4 + (s.k.objet.porte?.note || 0) / 3 : s.k.quetes.length ? 3 : (s.k.objet.porte?.note || 0) - .5 })).filter(s => s.rang > 1.4).sort((a, b) => b.rang - a.rang).slice(0, 14); };
+const portes = () => { const c = carte(), b = Object.fromEntries(C.bilanCles(S.jeu, S.etat, S.an).map(k => [k.id, k])), r = C.taille(c) * .02; return uniq(c.serrures.filter(s => b[s.cle]).map(s => ({ ...s, k: b[s.cle], v: C.verdictCle(b[s.cle]) })), s => s.cle).map(s => ({ ...s, id: s.cle, rang: s.k.maintenant.length ? 6 : s.k.aMoi ? 4 + (s.k.objet.porte?.note || 0) / 3 : s.k.quetes.length ? 3 : (s.k.objet.porte?.note || 0) - .5 })).filter(s => s.rang > 1.4).sort((a, b) => b.rang - a.rang).filter((p, i) => i < 14 || p.cle === S.lieu.cles); };
 let vus;
 function coins() {
   const secteurs=secteursDe(carte());
@@ -138,7 +138,7 @@ const ici = () => route().sortie || C.milieu(carte().apparitions);
 export const lien = (a, v, t, plus = "") => `<button class="l-lien" data-a="${a}" data-v="${e(v)}" ${plus}>${t}</button>`, puis = (...l) => l.filter(Boolean).length ? `<div class="puis">${l.filter(Boolean).join("")}</div>` : "";
 const suivant = l => { const i = l.findIndex(x => x.id === S.lieu[S.lentille]); return l.length > 1 ? l[(i + 1) % l.length] : null; };
 const PHRASES = {
-  guide: Guide.phrase, route: Route.phrase, cachettes: Caches.phrase,
+  guide: Filtres.phrase, route: Route.phrase, cachettes: Caches.phrase,
   quetes() {
     const c = choix(), f = focus(), l = points().map(a => ({ a, m: repere(a, route()) })).sort((x, y) => x.m.rang - y.m.rang), a = c.t === "a" ? c.x : l[0]?.a, autres = l.length - 1, tout = f && lien("focus", "", "Revoir toutes tes quêtes");
     if (c.t === "z" || c.t === "b" || c.t === "s") return { titre: c.t === "s" ? `Sors par ${court(c.x.nom)}` : c.t === "b" ? `Fouille ${nomDe(c.x)}` : `Cherche ${c.x.nom}`, dit: `<p class="${c.t === "s" ? "bleu" : ""}">${e(c.t === "s" ? etatCourt(c.x) : c.t === "b" ? pl(c.x.caisses || 0, "contenant") : `Surtout ${nomDe(c.x.zones[0]).replace(/^Vers /, "vers ")}`)}.</p>${puis(tout)}` };
@@ -156,20 +156,24 @@ const PHRASES = {
   },
   sorties() {
     const l = sorties(carte()), s = l.find(s => s.id === S.lieu.sorties) || route().sortie; if (!s) return { titre: "Aucune sortie connue" }; const non = fermee(s);
-    return { titre: non ? `${court(s.nom)} est fermée` : `Sors par ${court(s.nom)}`, dit: `<p class="${non ? "rouge" : "bleu"}">${e(non ? etatDe(s)[2] : etatCourt(s))}.</p>${l.some(x => x.untar) ? puis(lien("hostile", "", S.etat.hostile ? "L'UNTAR me laisse passer" : "L'UNTAR m'est hostile", `title="Ça arrive si tu tues quelqu'un sans leur radio, touches un soldat, ouvres une caisse UN ou passes un ruban."`)) : ""}` };
+    return { titre: non ? `${court(s.nom)} est fermée` : `Sors par ${court(s.nom)}`, dit: `<p class="${non ? "rouge" : "bleu"}">${e(non ? etatDe(s)[2] : etatCourt(s))}.</p>${non ? "" : puis(lien("ma-sortie", s.id, S.sortie === s.id ? "Laisser choisir la sortie" : "Choisir cette sortie"))}${l.some(x => x.untar) ? puis(lien("hostile", "", S.etat.hostile ? "L'UNTAR me laisse passer" : "L'UNTAR m'est hostile", `title="Ça arrive si tu tues quelqu'un sans leur radio, touches un soldat, ouvres une caisse UN ou passes un ruban."`)) : ""}` };
   },
 };
 // ---------- L'écran ----------
 export function rendre(p, neuf) {
   if (neuf) { p.innerHTML = `<div class="l-lieu r-raid"><section class="l-vue"><div id="terrain"></div></section><div class="l-texte"><section class="l-phrase" aria-live="polite"></section></div><aside class="l-detail" aria-label="Le détail" data-defile="raid"><button class="l-lien l-retour" data-a="detail">Fermer</button><div class="r-corps"><div class="titre-raid"></div><div class="outils-carte"></div><div class="guidage"></div><div class="liste-raid"></div><div class="r-fiche"></div></div><div class="outils-bas l-bas"></div></aside></div>`; M = new Carte($("#terrain")); M.gene = () => document.querySelectorAll("#pages.rail"); }
-  const L = COUCHES[S.lentille] ? S.lentille : (S.lentille = "quetes"), K = COUCHES[L], change = M.montrer(S.carte), tout = L === "quetes", ids = K.ids?.() || []; if (ids.length && !ids.includes(S.lieu[L])) S.lieu[L] = K.defaut?.() || ids[0]; if (tout && S.lieu.quetes && !choix().x) S.lieu.quetes = ""; p.dataset.l = p.firstElementChild.dataset.l = L;
+  const L = COUCHES[S.lentille] ? S.lentille : (S.lentille = "guide"), K = COUCHES[L], change = M.montrer(S.carte), tout = L === "quetes", ids = K.ids?.() || []; if (ids.length && !ids.includes(S.lieu[L])) S.lieu[L] = K.defaut?.() || ids[0]; if (tout && S.lieu.quetes && !choix().x) S.lieu.quetes = ""; p.dataset.l = p.firstElementChild.dataset.l = L;
   $(".liste-raid", p).hidden = !tout; if (tout) $(".liste-raid", p).innerHTML = liste();
   $(".guidage", p).innerHTML = L === "guide" ? Guide.barre() : "";
   $(".outils-bas", p).innerHTML = L === "guide" ? Guide.outils() : ""; $(".outils-carte", p).innerHTML = L === "butin" ? Points.outils() : L === "cachettes" ? Caches.outils() : ""; if (L === "butin") Points.charger(S.carte);
   $(".titre-raid", p).innerHTML = L === "guide" ? Guide.titre() : "";
   const h = K.fiche(), fil = $(".l-detail", p), cle = [L, S.carte, tout ? S.lieu.quetes : L === "guide" ? S.pres && S.arret : ""].join("|"), F = $(".r-fiche", p); F.className = "r-fiche" + (L === "butin" && !Points.precis() ? " r-liste" : L === "route" ? " r-route" : ""); F.innerHTML = h; F.hidden = !h; if (tout) $(".liste-raid", p).hidden = !!h; // une fiche prend la place de la liste
   dire();
-  if (fil.dataset.cle !== cle) { fil.dataset.cle = cle; fil.dataset.defile = "raid" + cle; fil.scrollTop = L === "guide" && S.pres ? Math.max(0, ($(".l-faire", p)?.offsetTop || 0) - 20) : 0; }
+  if (fil.dataset.cle !== cle) {
+    fil.dataset.cle = cle; fil.dataset.defile = "raid" + cle;
+    const a = L === "guide" && S.pres && $(".g-ligne [aria-current]", p);
+    fil.scrollTop = a ? fil.scrollTop + a.getBoundingClientRect().top - fil.getBoundingClientRect().top - parseFloat(getComputedStyle(fil).paddingTop) - 60 : 0;
+  }
   cadre(); M.el.dataset.c = L; M.etiquette = l => {
     const i=S.D.loot[S.carte]?.findIndex(x=>x.nom===C.nomLong(carte(),l));
     return i>=0 ? `<button data-a="secteur-butin" data-v="${S.carte}|${i}">${e(l.nom)}</button>` : e(l.nom);
@@ -177,15 +181,20 @@ export function rendre(p, neuf) {
   M.lieux = L !== "guide" && L !== "route" ? carte().lieux : []; // chaque arrêt porte déjà le nom de son lieu
   if (neuf || change) recadrer(false); M.chemin = K.chemin?.() || []; M.poser(K.poses(), K.traits()); if (L === "guide") Guide.photo(); p.classList.toggle("approche", M.el.classList.toggle("rasante", L === "guide" && !!S.pres));
 }
-const dire = () => { const x = PHRASES[S.lentille](); $("#page .l-phrase").innerHTML = phrase({ ...x, actes: `${x.actes || ""}<button class="l-btn l-second" data-a="raid-fini">Raid fini</button>` }); };
+const dire = () => { const x = PHRASES[S.lentille](); $("#page .l-phrase").ariaLive = S.lentille === "guide" ? "off" : "polite"; $("#page .l-phrase").innerHTML = phrase({ ...x, actes: `${x.actes || ""}<button class="l-btn${S.lentille === "guide" ? "" : " l-second"}" data-a="raid-fini">Raid fini</button>` }); };
 function cadre() { // en plus de ce que couvrent l'en-tête et la phrase : un peu d'air autour des repères
-  const r = parseFloat(getComputedStyle(document.documentElement).fontSize), petit = $("#terrain").clientWidth < 140 * r; M.libre = [0, 0, petit ? 5 * r : 0, 0];
-  M.petit = petit; M.air = (petit ? [7, 12, 4, 12] : S.lentille === "guide" || S.lentille === "route" ? [8, 22, 7, 20] : [S.lentille === "butin" && !Points.precis() ? 16 : 7, 9, 6, 9]).map(v => v * r);
+  const r = parseFloat(getComputedStyle(document.documentElement).fontSize), petit = $("#terrain").clientWidth < 140 * r; M.libre = [0, 0, petit && S.lentille !== "guide" ? 5 * r : 0, 0];
+  M.petit = petit; M.air = (S.lentille === "guide" ? petit ? [3, 6, 3, 6] : [5, 9, 6, 9] : petit ? [7, 12, 4, 12] : S.lentille === "route" ? [8, 22, 7, 20] : [S.lentille === "butin" && !Points.precis() ? 16 : 7, 9, 6, 9]).map(v => v * r);
 }
-export const menu = () => Object.entries(COUCHES).filter(([id]) => id === "guide" ? S.plan.arrets.length : id !== "route" && (id !== "cachettes" || Caches.existe())).map(([id, c]) => [id, c.nom]), zonesDe = nom => zones().filter(z => z.b.nom === nom);
+export const menu = () => S.lentille === "guide" ? [] : [["guide", "Retour au trajet"]], zonesDe = nom => zones().filter(z => z.b.nom === nom);
 // De près : 170 mètres dans la hauteur libre, sans grossir l'image au-delà de sa finesse.
 const zoomPres = () => Math.max(M.mini() * 1.28, Math.min(1.05, M.zone().h / (170 * parMetre(S.carte))));
-export function recadrer(doux = true) { if (!M || S.page !== "raid") return; if (S.lentille === "guide") return S.pres ? M.viser([parcours()[S.arret]], { max: zoomPres(), doux: doux && 8 }) : M.viser(Guide.couche.poses().filter(x => !x.c.endsWith("peril")).map(x => x.p), { max: M.mini() * 1.9, doux: doux && 8 }); if (S.lentille === "route") { const l = Route.couche.poses().filter(x => !x.c.endsWith("peril")); return l.length ? M.viser(l.map(x => x.p), { max: 1.1, doux: doux && 8 }) : M.viser([C.milieu(carte().sorties)], { max: M.mini(), doux }); } const c = choix(), l = S.lentille === "quetes" ? c.t === "z" && c.x ? coinsDe(c.x) : [...points(), ...ouvertes()] : S.lentille === "cachettes" ? Caches.cadre() : exact() ? Points.cadre() : COUCHES[S.lentille].poses().map(r => r.p); M.viser(l, { max: exact() ? 2.2 : S.lentille === "sorties" ? Math.min(1, M.mini() * 1.4) : 1, min: M.petit ? Math.min(1, M.zone().h * .9 / dimensions(S.carte).h) : 0, doux }); const m = centre(); if ((M.petit || S.lentille !== "quetes") && m) M.amener(m); } // fenêtre étroite : la carte remplit la hauteur, autour de ce qui compte
+export function recadrer(doux = true) { if (!M || S.page !== "raid") return; if (S.lentille === "guide") return S.pres && parcours()[S.arret] ? M.viser([parcours()[S.arret]], { max: zoomPres(), doux: doux && 8 }) : M.viser(Guide.couche.poses().filter(x => x.fixe || x.c.endsWith("peril")).map(x => x.p), { max: M.mini() * 2.4, doux: doux && 8 }); if (S.lentille === "route") { const l = Route.couche.poses().filter(x => !x.c.endsWith("peril")); return l.length ? M.viser(l.map(x => x.p), { max: 1.1, doux: doux && 8 }) : M.viser([C.milieu(carte().sorties)], { max: M.mini(), doux }); } const c = choix(), l = S.lentille === "quetes" ? c.t === "z" && c.x ? coinsDe(c.x) : [...points(), ...ouvertes()] : S.lentille === "cachettes" ? Caches.cadre() : exact() ? Points.cadre() : COUCHES[S.lentille].poses().map(r => r.p); M.viser(l, { max: exact() ? 2.2 : S.lentille === "sorties" ? Math.min(1, M.mini() * 1.4) : 1, min: M.petit ? Math.min(1, M.zone().h * .9 / dimensions(S.carte).h) : 0, doux }); const m = centre(); if ((M.petit || S.lentille !== "quetes") && m) M.amener(m); } // fenêtre étroite : la carte remplit la hauteur, autour de ce qui compte
+// Garde le zoom du joueur tant que le nouveau trajet tient à l'écran.
+export function ajuster() {
+  const z = M.zone();
+  if (M.chemin.some(p => { const [x, y] = M.ecran(...M.place(p), M.v); return x < z.x + 20 || y < z.y + 20 || x > z.x + z.w - 20 || y > z.y + z.h - 20; })) recadrer();
+}
 export const approcher = p => p && M.viser([p], { max: zoomPres(), doux: 8 });
 const centre = () => { const L = S.lentille; return L === "quetes" ? (c => c.t === "z" ? c.x?.zones[0] : c.x)(choix()) : L === "cachettes" ? Caches.centre() : L === "boss" ? zones().find(z => z.id === S.lieu.boss)?.z : L === "butin" ? Points.precis() ? Points.point() : null : L === "cles" ? portes().find(c => c.id === S.lieu.cles) : carte().sorties.find(s => s.id === (S.lieu.sorties || route().sortie?.id)); };
 const cadrer = plus => { S.lieu = { ...S.lieu, point: null, etage: null, ...plus }; tout(); recadrer(); };
@@ -209,7 +218,7 @@ function fin(issue, mort = null) {
   S.etat.raids.push({ carte: S.carte, debut: S.session.debut, fin: Date.now(), issue, fait, mort, paliers, etapes });
   $("#mot")?.classList.remove("la");
   Caches.remettre(); S.session = null; S.lieu = {}; S.etat.hostile = false;
-  S.carte = null; S.sortie = null; S.arret = 0; S.inverse = S.pres = S.enRaid = S.pourRoute = false; S.remis = null; nouvelle();
+  S.carte = null; S.sortie = null; S.arret = 0; S.departRaid = null; S.choisirDepart = S.pres = S.enRaid = S.pourRoute = false; S.remis = null; nouvelle();
   aller("butin", { tri: "coffre" }); // tu rentres avec un sac plein : quoi vendre, quoi garder
 }
 // Ne pas déplacer le marqueur sous le pointeur avant le deuxième clic.
@@ -256,19 +265,18 @@ export const actions = {
   },
   "photo-porte":(_,b,ev)=>{ ev.preventDefault(); Volet.integrer($("#dessus .cote-wiki"),b.href); },
   partiel: v => { if (S.etat.objectifs[v]) delete S.etat.objectifs[v]; else S.etat.objectifs[v] = true; nouvelle(); tout(); bilan(); },
-  "raid-fini": bilan, rendue: v => { finirVite(v); bilan(); }, hostile: () => { S.etat.hostile = !S.etat.hostile; S.sortie = null; nouvelle(); if (S.etat.hostile && sorties(carte()).find(s => s.id === S.lieu.sorties)?.untar) S.lieu.sorties = route().sortie?.id; suivre(); },
+  "raid-fini": bilan, rendue: v => { finirVite(v); bilan(); }, hostile: () => { S.etat.hostile = !S.etat.hostile; if (carte().sorties.some(s => s.id === S.sortie && fermee(s))) S.sortie = null; nouvelle(); if (S.etat.hostile && sorties(carte()).find(s => s.id === S.lieu.sorties)?.untar) S.lieu.sorties = route().sortie?.id; suivre(); },
   "photo-mission": (v,b) => {
     const a=points().find(x=>x.id===v);
     if(a?.taches.length) aide(carte(),a,a.taches.find(x=>x.q.id===b.dataset.q)||a.taches[0]);
   },
   jalon: (v,b) => pointer(b,parcours()[+v],()=>{ S.arret = +v; S.tache = S.vuePhoto = 0; S.pres = S.plus = true; tout(); recadrer(); }),
-  inverser: () => { S.inverse = !S.inverse; S.plus = false; S.arret = 0; S.pres = false; tout(); recadrer(); },
+  "ma-sortie": v => { S.sortie = S.sortie === v ? null : v; nouvelle(); actions.lentille("guide"); },
   "guide-quete": v => { const l = parcours(), a = l.map((x, i) => x.quetes.some(q => q.id === v) ? i : -1).filter(i => i >= 0); S.arret = S.pres && a.find(i => i > S.arret) || a[0]; S.tache = Math.max(0, taches(l[S.arret]).findIndex(t => t.q.id === v)); S.vuePhoto = 0; S.pres = S.plus = true; tout(); recadrer(); },
-  ensuite: v => { S.arret = +v; S.pres = false; tout(); },
   "tache-vue": v => { S.tache = +v; S.vuePhoto = 0; tout(); },
   recentrer: () => { S.pres = S.plus = false; tout(); recadrer(); },
   "sortie-guide": v => { S.lieu.sorties = v; actions.lentille("sorties"); },
-  lentille: v => { S.lentille = v; S.pres = S.plus = false; history.replaceState(null, "", `#raid/${S.carte}/${v}`); tout(); recadrer(); }, danger: v => { S.lentille = "boss"; S.plus = false; S.lieu.boss = v; suivre(); },
+  lentille: v => { S.lentille = v; S.choisirDepart = S.pres = S.plus = false; history.replaceState(null, "", `#raid/${S.carte}/${v}`); tout(); recadrer(); }, danger: v => { S.lieu.boss = v; actions.lentille("boss"); },
   lieu: (v,b) => pointer(b,v.startsWith("a:") && points().find(a=>a.id===v.slice(2)),()=>{ S.lieu[S.lentille] = S.lentille === "quetes" && S.lieu.quetes === v ? "" : v; if (S.lentille === "quetes" && v) S.plus = true; if (S.lentille === "butin") return cadrer({ dedans: true, cherche: null }); suivre(); }),
   "avec-portes": () => cadrer({avecPortes:!S.lieu.avecPortes}),
   spot: v => { fermer(); S.lieu={butin:"~"+v,dedans:true}; aller("raid",{lentille:"butin"}); recadrer(); },
