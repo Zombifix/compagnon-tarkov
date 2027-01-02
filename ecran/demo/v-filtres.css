@@ -1,6 +1,17 @@
 /* La place du titre reste la même quand le premier arrêt change. */
-.r-raid[data-l=guide]{--dit:56rem}
-[data-l=guide]>.l-texte{padding-block:calc(var(--tete) + 2rem) 2rem}
+.r-raid[data-l=guide]{--dit:52rem}
+[data-l=guide]>.l-texte{padding-block:calc(var(--tete) + 2rem) 4.8rem}
+/* Une vraie colonne : le noir dépasse le texte, la carte commence après, sur un bord droit. */
+@container page (width > 140rem){
+  [data-l=guide]>.l-vue{--og:calc(var(--dit) + 2rem)}
+  [data-l=guide]>.l-vue>.carte::after{background:linear-gradient(90deg,var(--nuit) var(--og),#14150f00 calc(var(--og) + 7rem)),linear-gradient(180deg,var(--nuit) 2rem,#14150f00 15rem)}
+  [data-l=guide]>.l-vue .poses{clip-path:inset(0 0 0 var(--og))}
+  [data-l=guide] .l-phrase{display:flex;flex-direction:column;align-items:stretch;height:100%}
+  [data-l=guide] .l-phrase>.l-actes{margin-top:auto}
+}
+/* Le noir autour du terrain est peint dans l'image : « lighten » le remplace par un sol uni, qui remplit toute la zone. */
+[data-l=guide]>.l-vue>.carte{isolation:isolate;background:#26271c}
+[data-l=guide] .monde{mix-blend-mode:lighten}
 [data-l=guide] .l-phrase h1{height:11rem;display:flex;align-items:end;font-size:5.4rem;line-height:1;text-wrap:pretty}
 [data-l=guide] .l-phrase h1:is(.long,.tres-long){font-size:4.6rem}
 [data-l=guide] .l-phrase h1.tres-long{font-size:3.6rem}
@@ -29,7 +40,6 @@
 .f-choix :focus-visible+span{outline:.3rem solid var(--choisi);outline-offset:.4rem}
 .f-depart{display:flex;align-items:center;gap:1.6rem;height:6.4rem;margin-top:1rem;font-size:2.3rem}
 .f-depart button+button{color:var(--doux);font-size:var(--t-precision);flex:none}
-[data-l=guide] .l-phrase>.l-actes{margin-top:2rem}
 @container page (width > 140rem){[data-l=guide]>.l-detail{top:var(--tete);padding-top:2.4rem}}
 [data-l=guide] .l-retour{position:sticky;top:-2.4rem;z-index:3;align-self:stretch;background:var(--nuit);padding:.6rem 1rem .9rem 0}
 .g-ligne [aria-current=step] h3{color:var(--faire)}
