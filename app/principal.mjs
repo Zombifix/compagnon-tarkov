@@ -1,10 +1,10 @@
 // Le logiciel, lancé par demarrage.mjs : une fenêtre sur le second écran. Il ne touche jamais au jeu : ni ses fichiers, ni ses touches. Il ne photographie l'écran que si tu as choisi ta propre touche, et seulement quand tu appuies dessus.
 // Il demande seulement à Windows si le programme du jeu tourne, pour s'ouvrir et se fermer avec lui.
 import { app, BrowserWindow, WebContentsView, ipcMain, session, shell, screen, dialog, clipboard, globalShortcut, desktopCapturer } from "electron";
-import path from "node:path"; import { execFile, spawn } from "node:child_process"; import { fileURLToPath } from "node:url";
-import { creerServeur, ecouter } from "./serveur.mjs"; import { brancherVolet } from "./volet.mjs"; import { journal } from "./maj.mjs";
+import fs from "node:fs"; import path from "node:path"; import { execFile, spawn } from "node:child_process"; import { fileURLToPath } from "node:url";
+import { creerServeur, ecouter } from "./serveur.mjs"; import { brancherVolet } from "./volet.mjs"; import * as Maj from "./maj.mjs";
 const ICI = path.dirname(fileURLToPath(import.meta.url)), LOCAL = process.env.TARKOV_LOCAL || path.join(ICI, "..", "local"), DEPUIS_JEU = process.argv.includes("--depuis-jeu"), CLASSIQUE = process.argv.includes("--classique");
-const noter = journal(LOCAL);
+const noter = Maj.journal(LOCAL);
 let fenetre = null;
 app.on("second-instance", (_e, argv) => { if (!fenetre || argv.includes("--depuis-jeu")) return; if (fenetre.isMinimized()) fenetre.restore(); fenetre.show(); fenetre.focus(); });
 
@@ -20,12 +20,20 @@ app.whenReady().then(async () => {
   fenetre.once("ready-to-show", () => { if (second) fenetre.maximize(); if (DEPUIS_JEU && !second) fenetre.minimize(); else if (DEPUIS_JEU || (!CLASSIQUE && second)) fenetre.showInactive(); else fenetre.show(); });
   fenetre.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: "deny" }; });
   fenetre.webContents.on("will-navigate", (e, url) => { if (!url.startsWith(base)) e.preventDefault(); });
-  suivreCaptures(base);
+  suivreCaptures(base); suivreVersion(base);
   brancherVolet({ WebContentsView, ipcMain, session }, fenetre, base);
   fenetre.on("closed", () => { fenetre = null; });
   fenetre.loadURL(CLASSIQUE ? base : base + "demo/index.html");
   suivreLeJeu();
 });
+// Le numéro de version, et la suite quand elle sort. Au lancement d'une mise à jour, maj.mjs est encore l'ancien en mémoire : ce qui vient d'y être ajouté peut manquer jusqu'au lancement suivant, donc « Maj.x?. », jamais un import nommé.
+function suivreVersion(base) {
+  const o = { racine: path.join(ICI, ".."), local: LOCAL, noter, ...JSON.parse(fs.readFileSync(path.join(ICI, "package.json"), "utf8")) };
+  const moi = f => e => e.senderFrame?.url.startsWith(base) ? f() : null;
+  ipcMain.handle("version:lire", moi(() => Maj.version?.(o)));
+  ipcMain.handle("version:relancer", moi(() => { app.relaunch({ args: process.argv.slice(1).filter(a => a !== "--depuis-jeu") }); app.quit(); }));
+  setInterval(async () => { await Maj.verifier?.(o); fenetre?.webContents.send("version:change"); }, 18e5);
+}
 // Sauf si tu l'as coupé dans l'app : une capture que tu viens de prendre (Impr. écran, Win + Maj + S) est lue sans que tu aies à la coller.
 // L'app regarde le presse-papiers de Windows, jamais le jeu, et ne garde pas l'image. Ce qui y était avant n'est pas lu.
 function suivreCaptures(base) {

@@ -5,6 +5,7 @@
 .pf-niveau{display:flex;align-items:center;gap:var(--e4)}.pf-toi .seg{display:flex;gap:0 3rem}.pf-toi .seg button{padding:.6rem 0;font-weight:600;color:var(--doux)}.pf-toi .seg [aria-pressed=true]{color:var(--choisi);font-weight:700;box-shadow:inset 0 -.35rem 0 -.05rem var(--choisi)}
 .pf-toi .l-fond .l-rangee>.tete{width:5.6rem;height:5.6rem}
 @container page (max-width:128rem){.pf-niveau .l-pas{display:none}}
+#version{margin-top:.8rem}#version:empty{display:none}
 /* ---------- Raids ---------- */
 .pf-vide.l-pleine{justify-content:center;align-items:center}.pf-vide>div{max-width:80rem}.pf-vide p{margin:var(--e2) 0 var(--e3);font-size:var(--t-nom);color:var(--clair)}
 .pf-raids.l-deux{--large:64rem}.pf-frise{display:flex;flex-wrap:wrap;gap:.6rem}.pf-frise u{width:1.8rem;height:1.8rem;border-radius:50%;background:var(--danger)}.pf-frise u.sorti{background:var(--acquis)}
